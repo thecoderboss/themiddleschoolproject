@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kobo Reader Lite</title>
+<style>
+  body { background: #ffffff; color: #000000; font-family: Georgia, serif; margin: 0; padding: 8px; }
+  .bar { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; }
+  button, input { background: #fff; color: #000; border: 2px solid #000; padding: 8px 10px; font-size: 16px; font-weight: bold; }
+  .item { border: 1px solid #000; padding: 10px; margin-bottom: 8px; }
+  .novel-box { font-size: 20px; line-height: 1.6; white-space: pre-wrap; padding: 6px 0; }
+  .manga-img { width: 100%; height: auto; display: block; border: 1px solid #000; }
+  .nav-row { margin: 10px 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <strong>KOBO READER LITE</strong> |
+  <button onclick="goHome()">Home</button>
+  <a href="chat-lite.html"><button>Chat Lite</button></a>
+</div>
+
+<div id="status" style="font-weight:bold; margin-bottom:8px;"></div>
+
+<div id="screen-home">
+  <div>
+    <button onclick="setMode('manga')">Manga Search</button>
+    <button onclick="setMode('novel')">Novel Search</button>
+  </div>
+  <div style="margin-top:8px;">
+    <input type="text" id="q" style="width:65%;" placeholder="Title...">
+    <button onclick="doSearch()">Go</button>
+  </div>
+  <div id="results" style="margin-top:12px;"></div>
+</div>
+
+<div id="screen-chapters" class="hidden">
+  <h3 id="ch-title"></h3>
+  <div id="ch-list"></div>
+</div>
+
+<div id="screen-read" class="hidden">
+  <div class="nav-row">
+    <button onclick="turnPage(-1)">&lt; PREV</button>
+    <span id="pg-info" style="font-weight:bold; margin:0 10px;">1 / 1</span>
+    <button onclick="turnPage(1)">NEXT &gt;</button>
+    <button onclick="fontStep(2)">A+</button>
+    <button onclick="fontStep(-2)">A-</button>
+  </div>
+  <div id="read-box"></div>
+  <div class="nav-row">
+    <button onclick="turnPage(-1)">&lt; PREV</button>
+    <button onclick="turnPage(1)">NEXT &gt;</button>
+  </div>
+</div>
+
+<script>
+var SUPABASE_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
+var SUPABASE_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+var mode = "manga", pages = [], idx = 0, fSize = 20;
+
+function msg(t) { document.getElementById("status").innerHTML = t; }
+function show(id) {
+  document.getElementById("screen-home").className = (id === "home") ? "" : "hidden";
+  document.getElementById("screen-chapters").className = (id === "chapters") ? "" : "hidden";
+  document.getElementById("screen-read").className = (id === "read") ? "" : "hidden";
+}
+function goHome() { msg(""); show("home"); }
+function setMode(m) { mode = m; document.getElementById("results").innerHTML = ""; msg("Mode: " + m.toUpperCase()); }
+
+function postProxy(payload, cb) {
+  var xhr = new XMLHttpRequest();
+  xhr.open("POST", SUPABASE_URL + "/functions/v1/reader-proxy", true);
+  xhr.setRequestHeader("Content-Type", "application/json");
+  xhr.setRequestHeader("apikey", SUPABASE_KEY);
+  xhr.setRequestHeader("Authorization", "Bearer " + SUPABASE_KEY);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) cb(JSON.parse(xhr.responseText));
+      else msg("Error: " + xhr.status);
+    }
+  };
+  xhr.send(JSON.stringify(payload));
+}
+
+function doSearch() {
+  var q = document.getElementById("q").value;
+  if (!q) return;
+  msg("Searching...");
+  var box = document.getElementById("results");
+  box.innerHTML = "";
+  var action = (mode === "manga") ? "search_manga" : "search_novels";
+  postProxy({ action: action, query: q }, function(data) {
+    msg("");
+    var list = data.results || [];
+    for (var i = 0; i < list.length; i++) {
+      (function(item) {
+        var div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = "<strong>" + item.title + "</strong>" + (item.author ? "<br>" + item.author : "");
+        div.onclick = function() {
+          if (mode === "manga") openChapters(item.id, item.title);
+          else openNovel(item.textUrl);
+        };
+        box.appendChild(div);
+      })(list[i]);
+    }
+  });
+}
+
+function openChapters(mangaId, title) {
+  msg("Loading chapters...");
+  document.getElementById("ch-title").innerHTML = title;
+  var box = document.getElementById("ch-list");
+  box.innerHTML = "";
+  postProxy({ action: "manga_chapters", mangaId: mangaId }, function(data) {
+    msg("");
+    var list = data.chapters || [];
+    for (var i = 0; i < list.length; i++) {
+      (function(ch) {
+        var btn = document.createElement("button");
+        btn.style.margin = "4px";
+        btn.innerHTML = "Ch. " + ch.chapter;
+        btn.onclick = function() { openMangaPages(ch.id); };
+        box.appendChild(btn);
+      })(list[i]);
+    }
+    show("chapters");
+  });
+}
+
+function openMangaPages(chapterId) {
+  msg("Loading pages...");
+  postProxy({ action: "chapter_pages", chapterId: chapterId }, function(data) {
+    msg(""); pages = data.pages || []; idx = 0; renderPage(); show("read");
+  });
+}
+
+function openNovel(url) {
+  msg("Loading book...");
+  postProxy({ action: "fetch_text", url: url }, function(data) {
+    msg(""); var txt = data.text || ""; pages = [];
+    for (var i = 0; i < txt.length; i += 2500) pages.push(txt.slice(i, i + 2500));
+    idx = 0; renderPage(); show("read");
+  });
+}
+
+function renderPage() {
+  var box = document.getElementById("read-box");
+  document.getElementById("pg-info").innerHTML = (idx + 1) + " / " + pages.length;
+  if (mode === "manga") {
+    box.innerHTML = "<img class='manga-img' src='" + pages[idx] + "' onclick='turnPage(1)'>";
+  } else {
+    box.innerHTML = "<div class='novel-box' style='font-size:" + fSize + "px;'></div>";
+    box.firstChild.innerText = pages[idx];
+  }
+  window.scrollTo(0, 0);
+}
+
+function turnPage(d) {
+  if (!pages.length) return;
+  idx = Math.max(0, Math.min(pages.length - 1, idx + d));
+  renderPage();
+}
+
+function fontStep(d) {
+  fSize = Math.max(14, Math.min(32, fSize + d));
+  if (mode === "novel") renderPage();
+}
+</script>
+</body>
+</html>
