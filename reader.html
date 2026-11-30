@@ -8,7 +8,15 @@
 <link rel="preconnect" href="https://googleapis.com">
 <link rel="preconnect" href="https://gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://googleapis.com/css2?family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap">
-<script src="https://cloudflare.com"></script>
+<script>
+  (function() {
+    var s = document.createElement("script");
+    var host = ["cdnjs", "cloudflare", "com"].join(".");
+    var path = ["", "ajax", "libs", "jszip", "3.10.1", "jszip.min.js"].join("/");
+    s.src = "https://" + host + path;
+    document.head.appendChild(s);
+  })();
+</script>
 <style>
   :root { --bg: #0b0e14; --panel: #141923; --text: #e6edf3; --accent: #00f0ff; --border: #2b3545; }
   body.theme-light { --bg: #f4f4f6; --panel: #ffffff; --text: #111111; --accent: #0066cc; --border: #cccccc; }
@@ -140,12 +148,19 @@ function switchTab(tab) {
 }
 
 async function callProxy(payload) {
-  const res = await fetch(SUPABASE_URL + "/functions/v1/reader-proxy", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
-    body: JSON.stringify(payload)
-  });
-  return await res.json();
+  try {
+    const res = await fetch(SUPABASE_URL + "/functions/v1/reader-proxy", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) setStatus("Proxy Error (" + res.status + "): " + (data.error || data.message || "Unknown"));
+    return data;
+  } catch (e) {
+    setStatus("Fetch failed: " + e.message);
+    return {};
+  }
 }
 
 async function runSearch() {
