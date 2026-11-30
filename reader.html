@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cyber Reader — Manga & Web Novels</title>
+<meta name="referrer" content="no-referrer">
 <link rel="preconnect" href="https://googleapis.com">
 <link rel="preconnect" href="https://gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://googleapis.com/css2?family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap">
@@ -210,12 +211,12 @@ function renderManga() {
   stage.innerHTML = "";
   document.getElementById("page-counter").innerText = `${currentPage + 1} / ${mangaPages.length}`;
   if (mangaMode === "strip") {
-    mangaPages.forEach(src => { const img = document.createElement("img"); img.src = src; img.loading = "lazy"; stage.appendChild(img); });
-  } else {
-    const img = document.createElement("img");
-    img.src = mangaPages[currentPage]; img.onclick = () => changePage(1);
-    stage.appendChild(img);
-    saveBookmark(currentSeriesTitle, "Manga", `Page ${currentPage + 1} / ${mangaPages.length}`);
+  mangaPages.forEach(src => { const img = document.createElement("img"); img.referrerPolicy = "no-referrer"; img.src = src; img.loading = "lazy"; stage.appendChild(img); });
+} else {
+  const img = document.createElement("img");
+  img.referrerPolicy = "no-referrer"; img.src = mangaPages[currentPage]; img.onclick = () => changePage(1);
+  stage.appendChild(img);
+  saveBookmark(currentSeriesTitle, "Manga", `Page ${currentPage + 1} / ${mangaPages.length}`);
   }
 }
 
