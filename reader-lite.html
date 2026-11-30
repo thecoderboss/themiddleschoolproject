@@ -95,7 +95,7 @@ function doSearch() {
   box.innerHTML = "";
   var action = (mode === "manga") ? "search_manga" : "search_novels";
   postProxy({ action: action, query: q }, function(data) {
-    msg("");
+    msg(data.error ? "Proxy error: " + data.error : "");
     var list = data.results || [];
     for (var i = 0; i < list.length; i++) {
       (function(item) {
