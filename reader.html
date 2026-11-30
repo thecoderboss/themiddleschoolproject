@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cyber Reader — Manga & Web Novels</title>
+<link rel="preconnect" href="https://googleapis.com">
+<link rel="preconnect" href="https://gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://googleapis.com/css2?family=Orbitron:wght@700;900&family=Share+Tech+Mono&display=swap">
+<script src="https://cloudflare.com"></script>
+<style>
+  :root { --bg: #0b0e14; --panel: #141923; --text: #e6edf3; --accent: #00f0ff; --border: #2b3545; }
+  body.theme-light { --bg: #f4f4f6; --panel: #ffffff; --text: #111111; --accent: #0066cc; --border: #cccccc; }
+  body.theme-sepia { --bg: #f4ecd8; --panel: #fbf5e6; --text: #3b2f23; --accent: #8b4513; --border: #d6c7a9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: 'Share Tech Mono', monospace; }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 20; }
+  .brand { font-family: 'Orbitron', sans-serif; color: var(--accent); font-weight: 900; font-size: 16px; }
+  button, select, input, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 6px 10px; font-family: inherit; font-size: 13px; border-radius: 4px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .container { max-width: 1000px; margin: 16px auto; padding: 0 12px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+  .tab.active { background: var(--accent); color: #000; font-weight: bold; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; }
+  .card:hover { border-color: var(--accent); }
+  .card img { width: 100%; height: 220px; object-fit: cover; border-radius: 4px; margin-bottom: 8px; background: #000; }
+  .chapter-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+  .manga-stage { text-align: center; margin-top: 10px; }
+  .manga-stage img { max-width: 100%; height: auto; display: block; margin: 0 auto 8px auto; }
+  .manga-stage.fit-height img { max-height: 85vh; width: auto; }
+  .novel-stage { max-width: 720px; margin: 16px auto; line-height: 1.75; font-size: 18px; white-space: pre-wrap; background: var(--panel); padding: 24px; border-radius: 6px; border: 1px solid var(--border); }
+  .status { color: var(--accent); margin: 8px 0; font-size: 13px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">📖 CYBER READER</div>
+  <div class="toolbar">
+    <button onclick="showView('home')">🏠 Library / Search</button>
+    <button onclick="document.getElementById('local-file').click()">📂 Open Local (.cbz/.zip/.txt)</button>
+    <input type="file" id="local-file" class="hidden" accept=".cbz,.zip,.txt,.md" onchange="handleLocalFile(event)">
+    <select onchange="document.body.className=this.value">
+      <option value="">🌙 Dark Cyber</option>
+      <option value="theme-sepia">📜 Sepia</option>
+      <option value="theme-light">☀️ Light</option>
+    </select>
+    <a href="chat.html"><button>💬 Back to Chat</button></a>
+  </div>
+</header>
+
+<div class="container">
+  <div id="status" class="status"></div>
+
+  <!-- HOME / SEARCH VIEW -->
+  <div id="view-home">
+    <div class="tabs">
+      <button id="tab-manga" class="tab active" onclick="switchTab('manga')">🇯🇵 Online Manga</button>
+      <button id="tab-novel" class="tab" onclick="switchTab('novel')">📚 Web Novels / Books</button>
+      <button id="tab-url" class="tab" onclick="switchTab('url')">🔗 Paste Chapter URL / Text</button>
+    </div>
+
+    <div id="panel-search">
+      <div style="display:flex; gap:8px;">
+        <input id="search-input" style="flex:1;" placeholder="Search manga or novels..." onkeydown="if(event.key==='Enter') runSearch()">
+        <button onclick="runSearch()">🔍 Search</button>
+      </div>
+      <div id="results-grid" class="card-grid"></div>
+    </div>
+
+    <div id="panel-url" class="hidden">
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input id="custom-url" style="flex:1;" placeholder="Paste direct chapter URL to strip ads & read...">
+        <button onclick="loadCustomUrl()">Fetch URL</button>
+      </div>
+      <textarea id="paste-text" rows="8" style="width:100%;" placeholder="Or paste web novel chapter text directly here..."></textarea>
+      <button style="margin-top:8px;" onclick="openNovelText('Pasted Chapter', document.getElementById('paste-text').value)">📖 Read Pasted Text</button>
+    </div>
+
+    <h3 style="margin-top:24px; border-bottom:1px solid var(--border); padding-bottom:6px;">🔖 Saved Bookmarks</h3>
+    <div id="bookmarks-list"></div>
+  </div>
+
+  <!-- CHAPTER PICKER VIEW -->
+  <div id="view-chapters" class="hidden">
+    <button onclick="showView('home')">⬅ Back</button>
+    <h2 id="manga-title"></h2>
+    <div id="chapters-grid" class="chapter-list"></div>
+  </div>
+
+  <!-- READER VIEW -->
+  <div id="view-reader" class="hidden">
+    <div class="toolbar" style="justify-content:space-between; background:var(--panel); padding:8px; border-radius:6px; border:1px solid var(--border);">
+      <button onclick="showView('home')">⬅ Exit Reader</button>
+      <div id="reader-controls-manga" class="toolbar">
+        <button onclick="toggleMangaMode()">Mode: <span id="manga-mode-label">Vertical Strip</span></button>
+        <button onclick="toggleFit()">Fit: <span id="manga-fit-label">Width</span></button>
+        <button onclick="changePage(-1)">◀ Prev</button>
+        <span id="page-counter">1 / 1</span>
+        <button onclick="changePage(1)">Next ▶</button>
+      </div>
+      <div id="reader-controls-novel" class="toolbar hidden">
+        <button onclick="changeFontSize(-2)">A-</button>
+        <button onclick="changeFontSize(2)">A+</button>
+        <button onclick="changeNovelPage(-1)">◀ Prev Part</button>
+        <span id="novel-page-counter">Part 1 / 1</span>
+        <button onclick="changeNovelPage(1)">Next Part ▶</button>
+      </div>
+    </div>
+    <div id="manga-stage" class="manga-stage"></div>
+    <div id="novel-stage" class="novel-stage hidden"></div>
+  </div>
+</div>
+<script>
+const SUPABASE_URL = "https://hzcnqfzyehoctkviyfwf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
+
+let currentTab = "manga", mangaPages = [], currentPage = 0, mangaMode = "strip";
+let novelChunks = [], currentNovelChunk = 0, novelFontSize = 18, currentSeriesTitle = "";
+
+function setStatus(msg) { document.getElementById("status").innerText = msg; }
+
+function showView(name) {
+  ["home", "chapters", "reader"].forEach(v => {
+    document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
+  });
+  if (name === "home") renderBookmarks();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ["manga", "novel", "url"].forEach(t => document.getElementById("tab-" + t).classList.toggle("active", t === tab));
+  document.getElementById("panel-search").classList.toggle("hidden", tab === "url");
+  document.getElementById("panel-url").classList.toggle("hidden", tab !== "url");
+  document.getElementById("results-grid").innerHTML = "";
+}
+
+async function callProxy(payload) {
+  const res = await fetch(SUPABASE_URL + "/functions/v1/reader-proxy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY },
+    body: JSON.stringify(payload)
+  });
+  return await res.json();
+}
+
+async function runSearch() {
+  const q = document.getElementById("search-input").value.trim();
+  if (!q) return;
+  setStatus("Searching...");
+  const grid = document.getElementById("results-grid");
+  grid.innerHTML = "";
+  const action = currentTab === "manga" ? "search_manga" : "search_novels";
+  const data = await callProxy({ action, query: q });
+  setStatus("");
+  (data.results || []).forEach(item => {
+    const card = document.createElement("div");
+    card.className = "card";
+    if (currentTab === "manga") {
+      card.innerHTML = `${item.cover ? `<img src="${item.cover}">` : ""}<div><strong>${item.title}</strong></div>`;
+      card.onclick = () => loadMangaChapters(item.id, item.title);
+    } else {
+      card.innerHTML = `<div><strong>${item.title}</strong><br><small>${item.author}</small></div>`;
+      card.onclick = () => loadOnlineNovel(item.title, item.textUrl);
+    }
+    grid.appendChild(card);
+  });
+}
+
+async function loadMangaChapters(mangaId, title) {
+  currentSeriesTitle = title;
+  setStatus("Loading chapters...");
+  const data = await callProxy({ action: "manga_chapters", mangaId });
+  setStatus("");
+  document.getElementById("manga-title").innerText = title;
+  const grid = document.getElementById("chapters-grid");
+  grid.innerHTML = "";
+  (data.chapters || []).forEach(ch => {
+    const btn = document.createElement("button");
+    btn.innerText = `Ch. ${ch.chapter}${ch.title ? " - " + ch.title : ""}`;
+    btn.onclick = () => loadMangaPages(ch.id, `${title} — Ch. ${ch.chapter}`);
+    grid.appendChild(btn);
+  });
+  showView("chapters");
+}
+
+async function loadMangaPages(chapterId, label) {
+  setStatus("Loading pages...");
+  const data = await callProxy({ action: "chapter_pages", chapterId });
+  setStatus("");
+  if (data.pages && data.pages.length) openMangaImages(label, data.pages);
+  else setStatus("No pages found for this chapter.");
+}
+
+function openMangaImages(title, urls) {
+  currentSeriesTitle = title; mangaPages = urls; currentPage = 0;
+  document.getElementById("reader-controls-manga").classList.remove("hidden");
+  document.getElementById("reader-controls-novel").classList.add("hidden");
+  document.getElementById("manga-stage").classList.remove("hidden");
+  document.getElementById("novel-stage").classList.add("hidden");
+  saveBookmark(title, "Manga", "Page 1 / " + urls.length);
+  renderManga(); showView("reader");
+}
+
+function renderManga() {
+  const stage = document.getElementById("manga-stage");
+  stage.innerHTML = "";
+  document.getElementById("page-counter").innerText = `${currentPage + 1} / ${mangaPages.length}`;
+  if (mangaMode === "strip") {
+    mangaPages.forEach(src => { const img = document.createElement("img"); img.src = src; img.loading = "lazy"; stage.appendChild(img); });
+  } else {
+    const img = document.createElement("img");
+    img.src = mangaPages[currentPage]; img.onclick = () => changePage(1);
+    stage.appendChild(img);
+    saveBookmark(currentSeriesTitle, "Manga", `Page ${currentPage + 1} / ${mangaPages.length}`);
+  }
+}
+
+function toggleMangaMode() {
+  mangaMode = mangaMode === "strip" ? "page" : "strip";
+  document.getElementById("manga-mode-label").innerText = mangaMode === "strip" ? "Vertical Strip" : "Single Page";
+  renderManga();
+}
+
+function toggleFit() {
+  const isH = document.getElementById("manga-stage").classList.toggle("fit-height");
+  document.getElementById("manga-fit-label").innerText = isH ? "Height" : "Width";
+}
+
+function changePage(d) {
+  if (mangaMode !== "page") return;
+  currentPage = Math.max(0, Math.min(mangaPages.length - 1, currentPage + d));
+  renderManga(); window.scrollTo(0, 0);
+}
+
+async function loadOnlineNovel(title, url) {
+  setStatus("Downloading book text...");
+  const data = await callProxy({ action: "fetch_text", url });
+  setStatus("");
+  if (data.text) openNovelText(title, data.text);
+}
+
+async function loadCustomUrl() {
+  const url = document.getElementById("custom-url").value.trim();
+  if (url) await loadOnlineNovel(url, url);
+}
+
+function openNovelText(title, fullText) {
+  currentSeriesTitle = title; novelChunks = [];
+  for (let i = 0; i < fullText.length; i += 6000) novelChunks.push(fullText.slice(i, i + 6000));
+  if (!novelChunks.length) novelChunks = ["(Empty text)"];
+  currentNovelChunk = 0;
+  document.getElementById("reader-controls-manga").classList.add("hidden");
+  document.getElementById("reader-controls-novel").classList.remove("hidden");
+  document.getElementById("manga-stage").classList.add("hidden");
+  document.getElementById("novel-stage").classList.remove("hidden");
+  renderNovel(); showView("reader");
+}
+
+function renderNovel() {
+  const stage = document.getElementById("novel-stage");
+  stage.style.fontSize = novelFontSize + "px";
+  stage.innerText = novelChunks[currentNovelChunk];
+  document.getElementById("novel-page-counter").innerText = `Part ${currentNovelChunk + 1} / ${novelChunks.length}`;
+  saveBookmark(currentSeriesTitle, "Novel", `Part ${currentNovelChunk + 1} / ${novelChunks.length}`);
+  window.scrollTo(0, 0);
+}
+
+function changeNovelPage(d) { currentNovelChunk = Math.max(0, Math.min(novelChunks.length - 1, currentNovelChunk + d)); renderNovel(); }
+function changeFontSize(d) { novelFontSize = Math.max(12, Math.min(32, novelFontSize + d)); document.getElementById("novel-stage").style.fontSize = novelFontSize + "px"; }
+
+async function handleLocalFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const name = file.name.toLowerCase();
+  if (name.endsWith(".txt") || name.endsWith(".md")) {
+    openNovelText(file.name, await file.text());
+  } else if (name.endsWith(".cbz") || name.endsWith(".zip")) {
+    setStatus("Extracting archive...");
+    const zip = await JSZip.loadAsync(file);
+    const entries = Object.keys(zip.files).filter(k => !zip.files[k].dir && /\.(jpe?g|png|webp|gif)$/i.test(k)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const urls = [];
+    for (const k of entries) urls.push(URL.createObjectURL(await zip.files[k].async("blob")));
+    setStatus("");
+    if (urls.length) openMangaImages(file.name, urls);
+  }
+}
+
+function saveBookmark(title, type, progress) {
+  const list = JSON.parse(localStorage.getItem("reader_bookmarks") || "[]").filter(b => b.title !== title);
+  list.unshift({ title, type, progress, time: new Date().toLocaleDateString() });
+  localStorage.setItem("reader_bookmarks", JSON.stringify(list.slice(0, 15)));
+}
+
+function renderBookmarks() {
+  const list = JSON.parse(localStorage.getItem("reader_bookmarks") || "[]");
+  const box = document.getElementById("bookmarks-list");
+  box.innerHTML = list.length ? list.map(b => `<div style="padding:6px 0; border-bottom:1px solid var(--border);">[${b.type}] <strong>${b.title}</strong> — ${b.progress} (${b.time})</div>`).join("") : "<small>No recent reads yet.</small>";
+}
+
+document.addEventListener("keydown", e => { if (e.key === "ArrowRight") { changePage(1); changeNovelPage(1); } if (e.key === "ArrowLeft") { changePage(-1); changeNovelPage(-1); } });
+renderBookmarks();
+</script>
+</body>
+</html>
