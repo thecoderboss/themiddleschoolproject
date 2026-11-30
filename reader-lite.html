@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kobo Reader Lite</title>
+<meta name="referrer" content="no-referrer">
 <style>
   body { background: #ffffff; color: #000000; font-family: Georgia, serif; margin: 0; padding: 8px; }
   .bar { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; }
@@ -122,8 +123,11 @@ function openChapters(mangaId, title) {
     for (var i = 0; i < list.length; i++) {
       (function(ch) {
         var btn = document.createElement("button");
-        btn.style.margin = "4px";
-        btn.innerHTML = "Ch. " + ch.chapter;
+        btn.style.display = "block";
+        btn.style.width = "100%";
+        btn.style.textAlign = "left";
+        btn.style.marginBottom = "6px";
+        btn.innerHTML = "Ch. " + ch.chapter + (ch.title ? " - " + ch.title : "");
         btn.onclick = function() { openMangaPages(ch.id); };
         box.appendChild(btn);
       })(list[i]);
@@ -131,6 +135,7 @@ function openChapters(mangaId, title) {
     show("chapters");
   });
 }
+
 
 function openMangaPages(chapterId) {
   msg("Loading pages...");
