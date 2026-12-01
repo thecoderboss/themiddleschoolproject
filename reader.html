@@ -169,21 +169,29 @@ async function runSearch() {
   setStatus("Searching...");
   const grid = document.getElementById("results-grid");
   grid.innerHTML = "";
-  const action = currentTab === "manga" ? "search_manga" : "search_novels";
+  const action = currentTab === "manga" ? "search_comics" : "search_novels";
   const data = await callProxy({ action, query: q });
   setStatus("");
   (data.results || []).forEach(item => {
     const card = document.createElement("div");
     card.className = "card";
     if (currentTab === "manga") {
-      card.innerHTML = `${item.cover ? `<img src="${item.cover}">` : ""}<div><strong>${item.title}</strong></div>`;
-      card.onclick = () => loadMangaChapters(item.id, item.title);
+      card.innerHTML = `${item.cover ? `<img src="${item.cover}">` : ""}<div><strong>${item.title}</strong><br><small>${item.author}</small></div>`;
+      card.onclick = () => loadComicPages(item.id, item.title);
     } else {
       card.innerHTML = `<div><strong>${item.title}</strong><br><small>${item.author}</small></div>`;
       card.onclick = () => loadOnlineNovel(item.title, item.textUrl);
     }
     grid.appendChild(card);
   });
+}
+
+async function loadComicPages(itemId, title) {
+  setStatus("Loading comic pages from Internet Archive...");
+  const data = await callProxy({ action: "comic_pages", itemId });
+  setStatus("");
+  if (data.pages && data.pages.length) openMangaImages(title, data.pages);
+  else setStatus("No readable pages found for this item.");
 }
 
 async function loadMangaChapters(mangaId, title) {
