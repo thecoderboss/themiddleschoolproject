@@ -188,16 +188,23 @@ async function runSearch() {
 
 async function loadMangaChapters(mangaId, title) {
   currentSeriesTitle = title;
-  setStatus("Loading chapters...");
+  setStatus("Checking official chapters...");
   const data = await callProxy({ action: "manga_chapters", mangaId });
   setStatus("");
   document.getElementById("manga-title").innerText = title;
   const grid = document.getElementById("chapters-grid");
   grid.innerHTML = "";
-  (data.chapters || []).forEach(ch => {
+
+  if (!data.chapters || data.chapters.length === 0) {
+    grid.innerHTML = "<p>No official external chapters available for this series. Try opening a local .cbz/.zip file instead!</p>";
+    showView("chapters");
+    return;
+  }
+
+  data.chapters.forEach(ch => {
     const btn = document.createElement("button");
-    btn.innerText = `Ch. ${ch.chapter}${ch.title ? " - " + ch.title : ""}`;
-    btn.onclick = () => loadMangaPages(ch.id, `${title} — Ch. ${ch.chapter}`);
+    btn.innerText = `Ch. ${ch.chapter}${ch.title ? " - " + ch.title : ""} ↗`;
+    btn.onclick = () => window.open(ch.externalUrl, "_blank", "noopener,noreferrer");
     grid.appendChild(btn);
   });
   showView("chapters");
