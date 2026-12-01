@@ -9,7 +9,7 @@
   body { background: #ffffff; color: #000000; font-family: Georgia, serif; margin: 0; padding: 8px; }
   .bar { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; }
   button, input { background: #fff; color: #000; border: 2px solid #000; padding: 8px 10px; font-size: 16px; font-weight: bold; }
-  .item { border: 1px solid #000; padding: 10px; margin-bottom: 8px; }
+  .item { border: 1px solid #000; padding: 10px; margin-bottom: 8px; cursor: pointer; }
   .novel-box { font-size: 20px; line-height: 1.6; white-space: pre-wrap; padding: 6px 0; }
   .manga-img { width: 100%; height: auto; display: block; border: 1px solid #000; }
   .nav-row { margin: 10px 0; }
@@ -20,41 +20,36 @@
 
 <div class="bar">
   <strong>KOBO READER LITE</strong> |
-  <button onclick="goHome()">Home</button>
-  <a href="chat-lite.html"><button>Chat Lite</button></a>
+  <button type="button" onclick="goHome()">Home</button>
+  <a href="/chat-lite" style="display:inline-block; background:#fff; color:#000; border:2px solid #000; padding:8px 10px; font-size:16px; font-weight:bold; text-decoration:none;">Chat Lite</a>
 </div>
 
 <div id="status" style="font-weight:bold; margin-bottom:8px;"></div>
 
 <div id="screen-home">
   <div>
-    <button onclick="setMode('manga')">Manga Search</button>
-    <button onclick="setMode('novel')">Novel Search</button>
+    <button type="button" onclick="setMode('manga')">Comics Search</button>
+    <button type="button" onclick="setMode('novel')">Novel Search</button>
   </div>
   <div style="margin-top:8px;">
     <input type="text" id="q" style="width:65%;" placeholder="Title...">
-    <button onclick="doSearch()">Go</button>
+    <button type="button" onclick="doSearch()">Go</button>
   </div>
   <div id="results" style="margin-top:12px;"></div>
 </div>
 
-<div id="screen-chapters" class="hidden">
-  <h3 id="ch-title"></h3>
-  <div id="ch-list"></div>
-</div>
-
 <div id="screen-read" class="hidden">
   <div class="nav-row">
-    <button onclick="turnPage(-1)">&lt; PREV</button>
+    <button type="button" onclick="turnPage(-1)">&lt; PREV</button>
     <span id="pg-info" style="font-weight:bold; margin:0 10px;">1 / 1</span>
-    <button onclick="turnPage(1)">NEXT &gt;</button>
-    <button onclick="fontStep(2)">A+</button>
-    <button onclick="fontStep(-2)">A-</button>
+    <button type="button" onclick="turnPage(1)">NEXT &gt;</button>
+    <button type="button" onclick="fontStep(2)">A+</button>
+    <button type="button" onclick="fontStep(-2)">A-</button>
   </div>
   <div id="read-box"></div>
   <div class="nav-row">
-    <button onclick="turnPage(-1)">&lt; PREV</button>
-    <button onclick="turnPage(1)">NEXT &gt;</button>
+    <button type="button" onclick="turnPage(-1)">&lt; PREV</button>
+    <button type="button" onclick="turnPage(1)">NEXT &gt;</button>
   </div>
 </div>
 
@@ -66,11 +61,14 @@ var mode = "manga", pages = [], idx = 0, fSize = 20;
 function msg(t) { document.getElementById("status").innerHTML = t; }
 function show(id) {
   document.getElementById("screen-home").className = (id === "home") ? "" : "hidden";
-  document.getElementById("screen-chapters").className = (id === "chapters") ? "" : "hidden";
   document.getElementById("screen-read").className = (id === "read") ? "" : "hidden";
 }
 function goHome() { msg(""); show("home"); }
-function setMode(m) { mode = m; document.getElementById("results").innerHTML = ""; msg("Mode: " + m.toUpperCase()); }
+function setMode(m) {
+  mode = m;
+  document.getElementById("results").innerHTML = "";
+  msg("Mode: " + (m === "manga" ? "COMICS (INTERNET ARCHIVE)" : "NOVELS (GUTENBERG)"));
+}
 
 function postProxy(payload, cb) {
   var xhr = new XMLHttpRequest();
@@ -93,17 +91,21 @@ function doSearch() {
   msg("Searching...");
   var box = document.getElementById("results");
   box.innerHTML = "";
-  var action = (mode === "manga") ? "search_manga" : "search_novels";
+  var action = (mode === "manga") ? "search_comics" : "search_novels";
   postProxy({ action: action, query: q }, function(data) {
     msg(data.error ? "Proxy error: " + data.error : "");
     var list = data.results || [];
+    if (!list.length && !data.error) {
+      msg("No results found.");
+      return;
+    }
     for (var i = 0; i < list.length; i++) {
       (function(item) {
         var div = document.createElement("div");
         div.className = "item";
         div.innerHTML = "<strong>" + item.title + "</strong>" + (item.author ? "<br>" + item.author : "");
         div.onclick = function() {
-          if (mode === "manga") openChapters(item.id, item.title);
+          if (mode === "manga") openComicPages(item.id);
           else openNovel(item.textUrl);
         };
         box.appendChild(div);
@@ -112,44 +114,31 @@ function doSearch() {
   });
 }
 
-function openChapters(mangaId, title) {
-  msg("Loading chapters...");
-  document.getElementById("ch-title").innerHTML = title;
-  var box = document.getElementById("ch-list");
-  box.innerHTML = "";
-  postProxy({ action: "manga_chapters", mangaId: mangaId }, function(data) {
-    msg("");
-    var list = data.chapters || [];
-    for (var i = 0; i < list.length; i++) {
-      (function(ch) {
-        var btn = document.createElement("button");
-        btn.style.display = "block";
-        btn.style.width = "100%";
-        btn.style.textAlign = "left";
-        btn.style.marginBottom = "6px";
-        btn.innerHTML = "Ch. " + ch.chapter + (ch.title ? " - " + ch.title : "");
-        btn.onclick = function() { openMangaPages(ch.id); };
-        box.appendChild(btn);
-      })(list[i]);
-    }
-    show("chapters");
-  });
-}
-
-
-function openMangaPages(chapterId) {
+function openComicPages(itemId) {
   msg("Loading pages...");
-  postProxy({ action: "chapter_pages", chapterId: chapterId }, function(data) {
-    msg(""); pages = data.pages || []; idx = 0; renderPage(); show("read");
+  postProxy({ action: "comic_pages", itemId: itemId }, function(data) {
+    msg("");
+    pages = data.pages || [];
+    if (!pages.length) {
+      msg("No readable pages found for this comic.");
+      return;
+    }
+    idx = 0;
+    renderPage();
+    show("read");
   });
 }
 
 function openNovel(url) {
   msg("Loading book...");
   postProxy({ action: "fetch_text", url: url }, function(data) {
-    msg(""); var txt = data.text || ""; pages = [];
+    msg("");
+    var txt = data.text || "";
+    pages = [];
     for (var i = 0; i < txt.length; i += 2500) pages.push(txt.slice(i, i + 2500));
-    idx = 0; renderPage(); show("read");
+    idx = 0;
+    renderPage();
+    show("read");
   });
 }
 
