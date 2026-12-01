@@ -155,31 +155,51 @@ export async function onRequest(context) {
     queryUrl += `&room_password=eq.${encodeURIComponent(roomPass)}`;
   }
   const msgRes = await fetch(`${queryUrl}&select=*&order=created_at.desc&limit=25`, {
-    headers: {
-      "apikey": SUPABASE_KEY,
-      "Authorization": `Bearer ${token}`
-    }
+    headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${token}` }
   });
-
   const messages = await msgRes.json();
 
   let feedHtml = "<p><i>The board is empty.</i></p>";
   if (Array.isArray(messages) && messages.length > 0) {
     feedHtml = messages.reverse().map(m => {
       if (m.role === "system") {
-        return `<div style="border:1px dashed #000;padding:4px;margin:4px 0;font-style:italic;">${escapeHtml(m.message)}</div>`;
+        return `<div class="system-msg">${escapeHtml(m.message)}</div>`;
       }
+      let bubbleCls = "msg-bubble";
+      let badgeHtml = "";
+      let displayName = m.name || "User";
+      let displayMsg = m.message || "";
+
+      if (displayMsg.startsWith("[BOT:")) {
+        const endIdx = displayMsg.indexOf("]");
+        if (endIdx > 5) {
+          displayName = displayMsg.slice(5, endIdx);
+          displayMsg = displayMsg.slice(endIdx + 1).trim();
+          badgeHtml = `<span class="badge-ai">[AI]</span>`;
+        }
+      } else if (m.role === "owner") {
+        bubbleCls += " msg-owner";
+        badgeHtml = `<span class="glow-owner">[OWNER]</span>`;
+      } else if (m.role === "admin") {
+        bubbleCls += " msg-admin";
+        badgeHtml = `<span class="glow-admin">[ADMIN]</span>`;
+      }
+
+      const timeStr = m.created_at
+        ? new Date(m.created_at).toLocaleTimeString("en-US", { timeZone: "America/Toronto", hour: "2-digit", minute: "2-digit" })
+        : "";
       const delBtn = (userRole === "admin" || userRole === "owner")
-        ? `<form method="POST" action="/chat-lite" style="display:inline;margin-left:6px;">
+        ? `<form method="POST" action="/chat-lite" style="display:inline;">
              <input type="hidden" name="action" value="delete">
              <input type="hidden" name="msg_id" value="${m.id}">
              <input type="hidden" name="room" value="${escapeHtml(room)}">
              <input type="hidden" name="pass" value="${escapeHtml(roomPass)}">
-             <button type="submit" style="font-size:12px;padding:2px 5px;border:1px solid #000;background:#fff;">[Delete]</button>
+             <button type="submit" class="btn-delete" style="background:none;border:none;">[Delete]</button>
            </form>`
         : "";
-      return `<div style="border-bottom:1px solid #000;padding:6px 0;">
-        <b>${escapeHtml(m.name)}</b> [${escapeHtml(m.role || "user")}]: ${escapeHtml(m.message)} ${delBtn}
+      return `<div class="${bubbleCls}">
+        <span class="msg-time">${timeStr}</span>
+        <span class="msg-user">${escapeHtml(displayName)}</span>${badgeHtml}: ${escapeHtml(displayMsg)} ${delBtn}
       </div>`;
     }).join("");
   }
@@ -189,53 +209,69 @@ export async function onRequest(context) {
     : `/chat-lite?room=${encodeURIComponent(room)}&pass=${encodeURIComponent(roomPass)}`;
 
   return htmlResponse(`<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>Kobo Lite Chat</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Chat (Kobo Lite)</title>
   <style>
-    body { font-family: monospace; font-size: 16px; margin: 3%; background: #fff; color: #000; }
-    .wrap { max-width: 520px; margin: 0 auto; }
-    .bar { border: 2px dashed #000; padding: 8px; margin-bottom: 10px; }
-    .feed { border: 2px solid #000; padding: 8px; margin-bottom: 12px; }
-    input { font-family: monospace; font-size: 16px; padding: 8px; border: 2px solid #000; width: 100%; box-sizing: border-box; margin: 4px 0; }
-    .btn { font-family: monospace; font-size: 15px; padding: 8px 12px; border: 2px solid #000; background: #000; color: #fff; font-weight: bold; text-decoration: none; display: inline-block; margin: 3px 2px; }
-    .btn-light { background: #fff; color: #000; }
+    body { font-family: monospace, Courier, serif; background-color: #fff; color: #000; margin: 4%; font-size: 16px; line-height: 1.4; }
+    .board-container { max-width: 500px; margin: 0 auto; text-align: center; }
+    .board-title { font-weight: bold; font-size: 16px; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 15px; text-transform: uppercase; }
+    .user-status-bar { font-size: 12px; border: 2px dashed #000; padding: 8px; margin-bottom: 15px; text-align: left; }
+    .btn-logout { background: #000; color: #fff; border: 1px solid #000; padding: 6px 10px; font-family: monospace; font-size: 12px; cursor: pointer; }
+    .message-feed { border: 2px solid #000; height: 280px; overflow-y: scroll; text-align: left; padding: 8px; background: #fff; margin-bottom: 15px; }
+    .msg-bubble { border-bottom: 1px dashed #000; padding: 6px 4px; margin-bottom: 4px; font-size: 14px; background: #fff; }
+    .msg-user { font-weight: bold; text-decoration: underline; }
+    .msg-time { font-size: 11px; color: #555; float: right; }
+    .msg-owner { background-color: #e6e6e6; border-left: 4px solid #000; }
+    .glow-owner { font-weight: bold; background: #000; color: #fff; padding: 1px 4px; font-size: 11px; margin-left: 4px; }
+    .msg-admin { border-left: 4px solid #555; background: #f4f4f4; }
+    .glow-admin { font-weight: bold; border: 1px solid #000; padding: 0 3px; font-size: 11px; margin-left: 4px; }
+    .badge-ai { background: #000; color: #fff; font-weight: bold; font-size: 11px; padding: 1px 4px; margin-left: 4px; }
+    .system-msg { text-align: center; font-style: italic; color: #333; font-size: 13px; margin: 6px 0; padding: 5px; background: #f0f0f0; border: 1px dashed #000; }
+    .btn-delete { color: #000; cursor: pointer; font-weight: bold; margin-left: 8px; text-decoration: underline; font-size: 12px; }
+    .input-row { margin-bottom: 10px; text-align: left; }
+    .field-box { width: 100%; box-sizing: border-box; padding: 10px; border: 2px solid #000; font-family: monospace; font-size: 15px; background: #fff; color: #000; }
+    .btn-submit { display: block; width: 100%; text-align: center; padding: 12px 0; background-color: #000; color: #fff; font-weight: bold; font-size: 15px; border: 2px solid #000; cursor: pointer; margin-top: 6px; }
+    .btn-secondary { display: inline-block; padding: 6px 10px; background: #fff; color: #000; border: 2px solid #000; font-family: monospace; font-weight: bold; font-size: 12px; cursor: pointer; text-decoration: none; }
+    .btn-back { display: inline-block; margin-top: 16px; padding: 10px 16px; background: #fff; border: 2px solid #000; font-weight: bold; text-decoration: none; color: #000; font-size: 14px; }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h3>KOBO LITE CHAT (${escapeHtml(room)})</h3>
-    <div class="bar">
-      User: <b>${escapeHtml(userEmail)}</b> (${escapeHtml(userRole)})<br>
-      <a href="${refreshHref}" class="btn btn-light">Refresh Chat</a>
-      <a href="/reader-lite.html" class="btn btn-light">Reader</a>
+  <div class="board-container">
+    <div class="board-title">KOBO LITE CHAT (${escapeHtml(room)})</div>
+    <div class="user-status-bar">
+      <div style="margin-bottom: 6px;">Logged in as: <strong>${escapeHtml(userEmail)}</strong> (${escapeHtml(userRole)})</div>
       <form method="POST" action="/chat-lite" style="display:inline;">
         <input type="hidden" name="action" value="logout">
-        <button type="submit" class="btn">Log out</button>
+        <button type="submit" class="btn-logout">Log out</button>
       </form>
+      <a href="${refreshHref}" class="btn-secondary" style="margin-left:4px;">Refresh Chat</a>
+      <a href="/reader-lite.html" class="btn-secondary" style="margin-left:4px;">Reader</a>
     </div>
 
-    <div class="feed">${feedHtml}</div>
+    <div class="message-feed">${feedHtml}</div>
 
-    <form method="POST" action="/chat-lite">
+    <form method="POST" action="/chat-lite" class="input-row">
       <input type="hidden" name="action" value="send">
       <input type="hidden" name="room" value="${escapeHtml(room)}">
       <input type="hidden" name="pass" value="${escapeHtml(roomPass)}">
-      <input type="text" name="message" placeholder="Type your message..." maxlength="200" required>
-      <button type="submit" class="btn" style="width:100%;">Send Message</button>
+      <input type="text" name="message" class="field-box" placeholder="Type your message..." maxlength="200" required>
+      <button type="submit" class="btn-submit">Send Message</button>
     </form>
 
-    <div style="border:2px solid #000;padding:8px;margin-top:12px;">
-      <b>Switch Room:</b> <a href="/chat-lite">Go Global</a>
-      <form method="GET" action="/chat-lite" style="margin-top:6px;">
-        <input type="text" name="room" placeholder="Private Room ID" required>
-        <input type="text" name="pass" placeholder="Room Passcode" required>
-        <button type="submit" class="btn btn-light">Join Private Room</button>
+    <div class="input-row" style="background:#f0f0f0; padding:10px; border:2px solid #000;">
+      <div style="margin-bottom:6px;">Current Room: <strong>${escapeHtml(room)}</strong> <a href="/chat-lite" class="btn-logout" style="text-decoration:none;margin-left:6px;">Go Global</a></div>
+      <form method="GET" action="/chat-lite">
+        <input type="text" name="room" class="field-box" style="margin-bottom:4px;" placeholder="Private Room ID" required>
+        <input type="text" name="pass" class="field-box" style="margin-bottom:4px;" placeholder="Room Passcode" required>
+        <button type="submit" class="btn-secondary">Join Private Room</button>
       </form>
     </div>
 
-    <p><a href="/chat.html">Full Version</a> | <a href="/">Homepage</a></p>
+    <a href="/chat.html" class="btn-back">Full Version</a>
+    <a href="/" class="btn-back" style="margin-left:6px;">Homepage</a>
   </div>
 </body>
 </html>`);
