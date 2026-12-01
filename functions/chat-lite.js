@@ -1,4 +1,4 @@
-const SUPABASE_URL = "https://supabase.co";
+const SUPABASE_URL = "https://" + ["hzcnqfzyehoctkviyfwf", "supabase", "co"].join(".");
 const SUPABASE_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
 
 export async function onRequest(context) {
@@ -155,8 +155,12 @@ export async function onRequest(context) {
     queryUrl += `&room_password=eq.${encodeURIComponent(roomPass)}`;
   }
   const msgRes = await fetch(`${queryUrl}&select=*&order=created_at.desc&limit=25`, {
-    headers: { "apikey": SUPABASE_KEY }
+    headers: {
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${token}`
+    }
   });
+
   const messages = await msgRes.json();
 
   let feedHtml = "<p><i>The board is empty.</i></p>";
