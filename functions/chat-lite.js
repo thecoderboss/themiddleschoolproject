@@ -171,16 +171,16 @@ export async function onRequest(context) {
   }
 
   // Fetch recent messages for logged-in user
-  let queryUrl = `${SUPABASE_URL}/rest/v1/online_chat?room_id=eq.${encodeURIComponent(room)}`;
-  if (room !== "global") {
-    queryUrl += `&room_password=eq.${encodeURIComponent(roomPass)}`;
-  }
+  let queryUrl = room === "global"
+  ? `${SUPABASE_URL}/rest/v1/online_chat?or=(room_id.eq.global,room_id.is.null)`
+  : `${SUPABASE_URL}/rest/v1/online_chat?room_id=eq.${encodeURIComponent(room)}&room_password=eq.${encodeURIComponent(roomPass)}`;
+
   const msgRes = await fetch(`${queryUrl}&select=*&order=created_at.desc&limit=25`, {
     headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${token}` }
   });
   const messages = await msgRes.json();
 
-  let feedHtml = "<p><i>The board is empty.</i></p>";
+  let feedHtml = `<p><i>The board is empty. (HTTP ${msgRes.status})</i></p>`;
   if (Array.isArray(messages) && messages.length > 0) {
     feedHtml = messages.reverse().map(m => {
       if (m.role === "system") {
