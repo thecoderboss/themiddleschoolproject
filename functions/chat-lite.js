@@ -404,17 +404,17 @@ function toggleKoboBox(id) {
   if (id === "cab-code" && el.style.display === "block" && !window.codeReady) initCode();
 }
 
-var pet = null;
+var BS = String.fromCharCode(92);
 var PET_ART = {
   "Byte-Fox": [
-    ["  /\\_/\\  ", " ( o.o ) ", "  > ^ <  "].join("<br>"),
-    ["  /\\_/\\  ", " (=^.^=) ", " /|   |\\ "].join("<br>"),
-    [" /\\___/\\ ", "( [O.O] )", "/||===||\\"].join("<br>")
+    ["  /" + BS + "_/" + BS + "  ", " ( o.o ) ", "  > ^ <  "].join("<br>"),
+    ["  /" + BS + "_/" + BS + "  ", " (=^.^=) ", " /|   |" + BS + " "].join("<br>"),
+    [" /" + BS + "___/" + BS + " ", "( [O.O] )", "/||===||" + BS].join("<br>")
   ],
   "Glitch-Cat": [
-    ["  |\\_/|  ", " ( x_o ) ", "  (___)~ "].join("<br>"),
-    ["  |\\_/|  ", " (#@_@#) ", " /|~~~|\\~"].join("<br>"),
-    [" /\\___/\\ ", "([X]_[O])", "<||###||>~"].join("<br>")
+    ["  |" + BS + "_/|  ", " ( x_o ) ", "  (___)~ "].join("<br>"),
+    ["  |" + BS + "_/|  ", " (#@_@#) ", " /|~~~|" + BS + "~"].join("<br>"),
+    [" /" + BS + "___/" + BS + " ", "([X]_[O])", "<||###||>~"].join("<br>")
   ],
   "Shadow-Wisp": [
     ["   .-.   ", "  (o o)  ", "   '-'   "].join("<br>"),
@@ -422,11 +422,12 @@ var PET_ART = {
     [" .--^--. ", "( [o_o] )", " '~vvv~' "].join("<br>")
   ],
   "Gold-Dragon": [
-    ["  <^v^>  ", "  (o.o)  ", "  /___\\  "].join("<br>"),
-    [" /\\^v^/\\ ", " ( >.< ) ", " /|===|\\ "].join("<br>"),
-    ["/\\^V^/\\", "( [>.<] )", "<||\$\$\$||>"].join("<br>")
+    ["  <^v^>  ", "  (o.o)  ", "  /___" + BS + "  "].join("<br>"),
+    [" /" + BS + "^v^/" + BS + " ", " ( >.< ) ", " /|===|" + BS + " "].join("<br>"),
+    ["/" + BS + "^V^/" + BS, "( [>.<] )", "<||\$\$\$||>"].join("<br>")
   ]
 };
+
 
 function loadPet() {
   try { var raw = localStorage.getItem("kobo_cyber_pet"); if (raw) pet = JSON.parse(raw); } catch (e) {}
