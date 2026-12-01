@@ -4,6 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Live Chat with Auth!</title>
+    <script>
+      (function() {
+        var gfHost = ["fonts", "googleapis", "com"].join(".");
+        var families = [
+          "Share+Tech+Mono",
+          "Black+Ops+One",
+          "Orbitron:wght@700;900",
+          "Rubik+Glitch",
+          "UnifrakturMaguntia",
+          "Press+Start+2P"
+        ];
+        for (var i = 0; i < families.length; i++) {
+          var link = document.createElement("link");
+          link.rel = "stylesheet";
+          link.href = "https://" + gfHost + "/css2?family=" + families[i] + "&display=swap";
+          document.head.appendChild(link);
+        }
+      })();
+    </script>
         <style>
         body { font-family: monospace, Courier, serif; background-color: #fff; color: #000; margin: 4%; font-size: 16px; line-height: 1.4; }
         .board-container { max-width: 500px; margin: 0 auto; text-align: center; }
@@ -404,6 +423,43 @@
 .msg-ai-idk .msg-user { color: #0077aa !important; }
 .msg-ai-celia .msg-user { color: #ff66b8 !important; }
 .msg-ai-shadow .msg-user { color: #d63384 !important; }
+/* Cyberpunk terminal font for the main chat feed, header & inputs */
+body, input, button, select {
+    font-family: 'Share Tech Mono', monospace;
+}
+
+/* 1. thecoderboss (Gold 3D Owner) -> Heavy cyber/boss stencil font */
+.glow-owner {
+    font-family: 'Black Ops One', system-ui;
+    letter-spacing: 1px;
+}
+
+/* 2. idk (Cyber Blue Laser Scan) -> Futuristic sci-fi HUD font */
+.glow-admin-blue {
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 1px;
+}
+
+/* 3. celiaseesall (Pink Chromatic RGB Glitch) -> Corrupted matrix glitch font */
+.glow-admin-pink {
+    font-family: 'Rubik Glitch', system-ui;
+    font-weight: normal;
+}
+
+/* 4. shadow (Stealth Vanish) -> Sharp gothic shadow script */
+.glow-admin-invisible {
+    font-family: 'UnifrakturMaguntia', cursive;
+    font-size: 16px;
+}
+
+/* 8-bit arcade pixel font for all four [AI] badges */
+.badge-ai-thecoderboss,
+.badge-ai-idk,
+.badge-ai-celia,
+.badge-ai-shadow {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+}
     </style>
     </head>
 <body>
