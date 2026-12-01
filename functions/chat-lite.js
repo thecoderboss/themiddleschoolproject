@@ -112,7 +112,28 @@ export async function onRequest(context) {
         ? "/chat-lite"
         : `/chat-lite?room=${encodeURIComponent(room)}&pass=${encodeURIComponent(roomPass)}`;
       return Response.redirect(new URL(nextUrl, request.url), 303);
+        } else if (action === "approve" && token && (userRole === "admin" || userRole === "owner")) {
+      const targetEmail = (form.get("target_email") || "").trim().toLowerCase();
+      if (targetEmail) {
+        await fetch(`${SUPABASE_URL}/rest/v1/user_roles?email=eq.${encodeURIComponent(targetEmail)}`, {
+          method: "PATCH",
+          headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ is_approved: true })
+        });
+      }
+      return Response.redirect(new URL("/chat-lite", request.url), 303);
+    } else if (action === "ban" && token && (userRole === "admin" || userRole === "owner")) {
+      const targetEmail = (form.get("target_email") || "").trim().toLowerCase();
+      if (targetEmail) {
+        await fetch(`${SUPABASE_URL}/rest/v1/user_roles?email=eq.${encodeURIComponent(targetEmail)}`, {
+          method: "PATCH",
+          headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ is_banned: true })
+        });
+      }
+      return Response.redirect(new URL("/chat-lite", request.url), 303);
     }
+
   }
   // Render Login Page if not logged in
   if (!token || !userEmail) {
@@ -207,6 +228,30 @@ export async function onRequest(context) {
   const refreshHref = room === "global"
     ? "/chat-lite"
     : `/chat-lite?room=${encodeURIComponent(room)}&pass=${encodeURIComponent(roomPass)}`;
+    let adminPanelHtml = "";
+  if (userRole === "admin" || userRole === "owner") {
+    const pendRes = await fetch(`${SUPABASE_URL}/rest/v1/user_roles?is_approved=eq.false&select=email`, {
+      headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${token}` }
+    });
+    const pendList = await pendRes.json();
+    const pendHtml = (Array.isArray(pendList) && pendList.length > 0)
+      ? pendList.map(u => `<form method="POST" action="/chat-lite" style="margin:4px 0;">
+          <input type="hidden" name="action" value="approve">
+          <input type="hidden" name="target_email" value="${escapeHtml(u.email)}">
+          <span>${escapeHtml(u.email)}</span> <button type="submit" class="btn-secondary" style="padding:2px 6px;">Approve</button>
+        </form>`).join("")
+      : "<i>None pending.</i>";
+
+    adminPanelHtml = `<div style="border:2px dashed #000; padding:8px; background:#f5f5f5; text-align:left; margin-bottom:12px; font-size:13px;">
+      <strong>ADMIN / OWNER CONTROLS</strong>
+      <div style="margin-top:6px;"><b>Pending Approvals:</b> ${pendHtml}</div>
+      <form method="POST" action="/chat-lite" style="margin-top:8px;">
+        <input type="hidden" name="action" value="ban">
+        <input type="text" name="target_email" class="field-box" style="padding:6px;font-size:13px;" placeholder="Ban email (user@chat.com)" required>
+        <button type="submit" class="btn-logout" style="margin-top:4px;">Issue Ban</button>
+      </form>
+    </div>`;
+  }
 
   return htmlResponse(`<!DOCTYPE html>
 <html lang="en">
@@ -251,7 +296,84 @@ export async function onRequest(context) {
       <a href="/reader-lite.html" class="btn-secondary" style="margin-left:4px;">Reader</a>
     </div>
 
+    ${adminPanelHtml}
+
+        <!-- MASTER ARCADE DRAWER TOGGLE (KOBO E-INK EDITION) -->
+    <div style="margin-top: 12px; margin-bottom: 10px;">
+      <button type="button" class="btn-submit" onclick="toggleKoboBox('kobo-arcade-drawer')">[ARCADE] OPEN / CLOSE ARCADE (3 GAMES)</button>
+    </div>
+
+    <div id="kobo-arcade-drawer" style="display:none; border:2px dashed #000; padding:10px; margin-bottom:15px; background:#f4f4f4; text-align:left;">
+
+      <!-- GAME 1: CYBER-HATCH -->
+      <div style="margin-bottom:8px;">
+        <button type="button" class="btn-submit" style="padding:8px 0; font-size:13px;" onclick="toggleKoboBox('cab-pet')">Play / Hide CYBER-HATCH (Glitch Pet)</button>
+      </div>
+      <div id="cab-pet" style="display:none; border:2px solid #000; background:#fff; padding:8px; margin-bottom:10px;">
+        <div id="pet-select">
+          <strong>CHOOSE GLITCH EGG:</strong><br>
+          <button type="button" class="btn-secondary" style="margin:3px;" onclick="hatchPet('Byte-Fox')">Byte-Fox</button>
+          <button type="button" class="btn-secondary" style="margin:3px;" onclick="hatchPet('Glitch-Cat')">Glitch-Cat</button>
+          <button type="button" class="btn-secondary" style="margin:3px;" onclick="hatchPet('Shadow-Wisp')">Shadow-Wisp</button>
+          <button type="button" class="btn-secondary" style="margin:3px;" onclick="hatchPet('Gold-Dragon')">Gold-Dragon</button>
+        </div>
+        <div id="pet-lab" style="display:none;">
+          <strong id="pet-header"></strong>
+          <pre id="pet-art" style="border:2px dashed #000; padding:8px; text-align:center; font-size:14px; margin:6px 0;"></pre>
+          <div id="pet-stats" style="font-size:12px; border:1px solid #000; padding:5px; margin-bottom:6px;"></div>
+          <div id="pet-log" style="font-size:12px; font-weight:bold; margin-bottom:6px;">Ready!</div>
+          <button type="button" class="btn-secondary" onclick="petAction('feed')">Feed</button>
+          <button type="button" class="btn-secondary" onclick="petAction('train')">Debug</button>
+          <button type="button" class="btn-secondary" onclick="toggleKoboBox('battle-box')">Battle</button>
+          <button type="button" class="btn-secondary" onclick="resetPet()">New Egg</button>
+          <form method="POST" action="/chat-lite" style="display:inline;">
+            <input type="hidden" name="action" value="send">
+            <input type="hidden" name="room" value="${escapeHtml(room)}">
+            <input type="hidden" name="pass" value="${escapeHtml(roomPass)}">
+            <input type="hidden" name="message" id="pet-share-msg" value="">
+            <button type="submit" class="btn-logout" style="margin-top:4px;">Post Pet to Chat</button>
+          </form>
+          <div id="battle-box" style="display:none; border-top:1px dashed #000; margin-top:8px; padding-top:6px;">
+            <strong>ROGUE BUG! Pick move:</strong><br>
+            <button type="button" class="btn-secondary" onclick="fightMove('OVERCLOCK')">OVERCLOCK</button>
+            <button type="button" class="btn-secondary" onclick="fightMove('FIREWALL')">FIREWALL</button>
+            <button type="button" class="btn-secondary" onclick="fightMove('GLITCH')">GLITCH</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME 2: GRID-SWEEPER -->
+      <div style="margin-bottom:8px;">
+        <button type="button" class="btn-submit" style="padding:8px 0; font-size:13px;" onclick="toggleKoboBox('cab-mine')">Play / Hide GRID-SWEEPER (6x6)</button>
+      </div>
+      <div id="cab-mine" style="display:none; border:2px solid #000; background:#fff; padding:8px; margin-bottom:10px; text-align:center;">
+        <button type="button" id="btn-flag-mode" class="btn-secondary" onclick="toggleFlagMode()">Tap: REVEAL</button>
+        <button type="button" class="btn-logout" onclick="initMines()">New Grid</button>
+        <div id="mine-status" style="font-weight:bold; font-size:13px; margin:6px 0;">Avoid 6 Bugs!</div>
+        <div id="mine-board" style="display:table; margin:0 auto; border-collapse:collapse;"></div>
+      </div>
+
+      <!-- GAME 3: CODE-BREAKER -->
+      <div>
+        <button type="button" class="btn-submit" style="padding:8px 0; font-size:13px;" onclick="toggleKoboBox('cab-code')">Play / Hide CODE-BREAKER (4-Digit)</button>
+      </div>
+      <div id="cab-code" style="display:none; border:2px solid #000; background:#fff; padding:8px; margin-top:8px; text-align:center;">
+        <div style="font-size:12px;"><strong>CRACK 4-DIGIT CODE (7 Tries)</strong><br>[OK] = Right spot | [?] = Wrong spot</div>
+        <div id="code-display" style="border:2px dashed #000; padding:6px; font-size:18px; font-weight:bold; margin:6px 0;">_ _ _ _</div>
+        <div id="code-pad"></div>
+        <div style="margin-top:6px;">
+          <button type="button" class="btn-secondary" onclick="codeClear()">Clear</button>
+          <button type="button" class="btn-logout" onclick="codeGuess()">Hack</button>
+          <button type="button" class="btn-secondary" onclick="initCode()">Reset</button>
+        </div>
+        <div id="code-history" style="margin-top:6px; font-size:12px; text-align:left;"></div>
+      </div>
+
+    </div>
+
+
     <div class="message-feed">${feedHtml}</div>
+
 
     <form method="POST" action="/chat-lite" class="input-row">
       <input type="hidden" name="action" value="send">
@@ -273,6 +395,164 @@ export async function onRequest(context) {
     <a href="/chat.html" class="btn-back">Full Version</a>
     <a href="/" class="btn-back" style="margin-left:6px;">Homepage</a>
   </div>
+<script>
+function toggleKoboBox(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.style.display = (el.style.display === "none" || !el.style.display) ? "block" : "none";
+  if (id === "cab-mine" && el.style.display === "block" && !window.mineReady) initMines();
+  if (id === "cab-code" && el.style.display === "block" && !window.codeReady) initCode();
+}
+
+// --- GAME 1: CYBER-HATCH (GLITCH PET) ---
+var pet = null;
+var PET_ART = {
+  "Byte-Fox": ["  /\\_/\\  \n ( o.o ) \n  > ^ <  ", "  /\\_/\\  \n (=^.^=) \n /|   |\\ ", " /\\___/\\ \n( [O.O] )\n/||===||\\"],
+  "Glitch-Cat": ["  |\\_/|  \n ( x_o ) \n  (___)~ ", "  |\\_/|  \n (#@_@#) \n /|~~~|\\~", " /\\___/\\ \n([X]_[O])\n<||###||>~"],
+  "Shadow-Wisp": ["   .-.   \n  (o o)  \n   '-'   ", "  .-~-.  \n ( o_o ) \n  '~~~'  ", " .--^--. \n( [o_o] )\n '~vvv~' "],
+  "Gold-Dragon": ["  <^v^>  \n  (o.o)  \n  /___\\  ", " /\\^v^/\\ \n ( >.< ) \n /|===|\\ ", "/\\\\^V^//\\\n( [>.<] )\n<||\$\$\$||>"]
+};
+
+function loadPet() {
+  try { var raw = localStorage.getItem("kobo_cyber_pet"); if (raw) pet = JSON.parse(raw); } catch (e) {}
+  renderPet();
+}
+function savePet() {
+  try { localStorage.setItem("kobo_cyber_pet", JSON.stringify(pet)); } catch (e) {}
+}
+function hatchPet(species) {
+  pet = { sp: species, lvl: 1, xp: 0, hp: 100, wins: 0 };
+  savePet(); renderPet();
+}
+function resetPet() { pet = null; try { localStorage.removeItem("kobo_cyber_pet"); } catch (e) {} renderPet(); }
+
+function renderPet() {
+  var sel = document.getElementById("pet-select"), lab = document.getElementById("pet-lab");
+  if (!sel || !lab) return;
+  if (!pet) { sel.style.display = "block"; lab.style.display = "none"; return; }
+  sel.style.display = "none"; lab.style.display = "block";
+  var stage = pet.lvl >= 5 ? 2 : (pet.lvl >= 3 ? 1 : 0);
+  var rank = stage === 2 ? "BOSS" : (stage === 1 ? "CHAMPION" : "ROOKIE");
+  document.getElementById("pet-header").innerHTML = pet.sp + " [" + rank + " Lv." + pet.lvl + "]";
+  document.getElementById("pet-art").innerHTML = PET_ART[pet.sp][stage];
+  document.getElementById("pet-stats").innerHTML = "HP: " + pet.hp + "/100 | XP: " + pet.xp + "/30 | Wins: " + pet.wins;
+  var share = document.getElementById("pet-share-msg");
+  if (share) share.value = "[CYBER-HATCH] " + pet.sp + " (Lv." + pet.lvl + " " + rank + " | " + pet.wins + " Bug Wins)";
+}
+
+function petAction(act) {
+  if (!pet) return;
+  if (act === "feed") { pet.hp = Math.min(100, pet.hp + 20); pet.xp += 5; document.getElementById("pet-log").innerHTML = "Fed Data Packet! +20 HP, +5 XP"; }
+  else { pet.xp += 10; document.getElementById("pet-log").innerHTML = "Debugged Memory! +10 XP"; }
+  if (pet.xp >= 30) { pet.lvl += 1; pet.xp -= 30; pet.hp = 100; document.getElementById("pet-log").innerHTML = "LEVEL UP! Now Lv." + pet.lvl + "!"; }
+  savePet(); renderPet();
+}
+
+function fightMove(move) {
+  if (!pet) return;
+  var moves = ["OVERCLOCK", "FIREWALL", "GLITCH"];
+  var cpu = moves[Math.floor(Math.random() * 3)];
+  var log = document.getElementById("pet-log");
+  if (move === cpu) { log.innerHTML = "Tie! Bug also used " + cpu + "."; }
+  else if ((move === "OVERCLOCK" && cpu === "GLITCH") || (move === "FIREWALL" && cpu === "OVERCLOCK") || (move === "GLITCH" && cpu === "FIREWALL")) {
+    pet.wins += 1; pet.xp += 15; log.innerHTML = "WIN! " + move + " beats " + cpu + "! +15 XP";
+    if (pet.xp >= 30) { pet.lvl += 1; pet.xp -= 30; pet.hp = 100; }
+  } else {
+    pet.hp = Math.max(10, pet.hp - 15); log.innerHTML = "HIT! Bug's " + cpu + " beat " + move + " (-15 HP).";
+  }
+  savePet(); renderPet();
+}
+
+// --- GAME 2: GRID-SWEEPER (6x6) ---
+var mines = [], revealed = [], flagged = [], flagMode = false, mineOver = false;
+function toggleFlagMode() {
+  flagMode = !flagMode;
+  document.getElementById("btn-flag-mode").innerHTML = "Tap: " + (flagMode ? "FLAG [!]" : "REVEAL");
+}
+function initMines() {
+  window.mineReady = true; mines = []; revealed = []; flagged = []; mineOver = false;
+  for (var i = 0; i < 36; i++) { mines[i] = 0; revealed[i] = 0; flagged[i] = 0; }
+  var placed = 0;
+  while (placed < 6) { var r = Math.floor(Math.random() * 36); if (!mines[r]) { mines[r] = 1; placed++; } }
+  document.getElementById("mine-status").innerHTML = "Avoid 6 Bugs!";
+  drawMines();
+}
+function drawMines() {
+  var b = document.getElementById("mine-board"); b.innerHTML = "";
+  for (var r = 0; r < 6; r++) {
+    var row = document.createElement("div"); row.style.display = "table-row";
+    for (var c = 0; c < 6; c++) {
+      (function(idx) {
+        var cell = document.createElement("div");
+        cell.style.cssText = "display:table-cell;width:38px;height:38px;border:2px solid #000;text-align:center;vertical-align:middle;font-weight:bold;background:" + (revealed[idx] ? "#fff" : "#ddd");
+        if (revealed[idx]) {
+          if (mines[idx]) cell.innerHTML = "X";
+          else { var n = countAdj(idx); cell.innerHTML = n ? n : "."; }
+        } else if (flagged[idx]) cell.innerHTML = "!";
+        cell.onclick = function() { tapMine(idx); };
+        row.appendChild(cell);
+      })(r * 6 + c);
+    }
+    b.appendChild(row);
+  }
+}
+function countAdj(idx) {
+  var r = Math.floor(idx / 6), c = idx % 6, cnt = 0;
+  for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+    var nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < 6 && nc >= 0 && nc < 6 && mines[nr * 6 + nc]) cnt++;
+  }
+  return cnt;
+}
+function tapMine(idx) {
+  if (mineOver || revealed[idx]) return;
+  if (flagMode) { flagged[idx] = !flagged[idx]; drawMines(); return; }
+  if (flagged[idx]) return;
+  revealed[idx] = 1;
+  if (mines[idx]) { mineOver = true; for (var i = 0; i < 36; i++) if (mines[i]) revealed[i] = 1; document.getElementById("mine-status").innerHTML = "BOOM! Hit a Bug!"; }
+  else {
+    var safe = 0; for (var j = 0; j < 36; j++) if (revealed[j] && !mines[j]) safe++;
+    if (safe === 30) { mineOver = true; document.getElementById("mine-status").innerHTML = "YOU CLEARED THE GRID!"; }
+  }
+  drawMines();
+}
+
+// --- GAME 3: CODE-BREAKER (4-DIGIT) ---
+var secretCode = "", curGuess = "", tries = 0;
+function initCode() {
+  window.codeReady = true; secretCode = ""; curGuess = ""; tries = 0;
+  for (var i = 0; i < 4; i++) secretCode += Math.floor(Math.random() * 10);
+  document.getElementById("code-history").innerHTML = "";
+  var pad = document.getElementById("code-pad"); pad.innerHTML = "";
+  for (var d = 0; d <= 9; d++) {
+    (function(digit) {
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn-secondary";
+      btn.style.margin = "2px"; btn.innerHTML = digit;
+      btn.onclick = function() { if (curGuess.length < 4) { curGuess += digit; updateCodeDisp(); } };
+      pad.appendChild(btn);
+    })(d);
+  }
+  updateCodeDisp();
+}
+function updateCodeDisp() {
+  var out = []; for (var i = 0; i < 4; i++) out.push(curGuess[i] || "_");
+  document.getElementById("code-display").innerHTML = out.join(" ");
+}
+function codeClear() { curGuess = ""; updateCodeDisp(); }
+function codeGuess() {
+  if (curGuess.length < 4 || tries >= 7) return;
+  tries++; var ok = 0, near = 0, usedS =, usedG =;
+  for (var i = 0; i < 4; i++) if (curGuess[i] === secretCode[i]) { ok++; usedS[i] = usedG[i] = 1; }
+  for (var a = 0; a < 4; a++) if (!usedG[a]) for (var b = 0; b < 4; b++) if (!usedS[b] && curGuess[a] === secretCode[b]) { near++; usedS[b] = 1; break; }
+  var h = document.getElementById("code-history");
+  h.innerHTML = "<div>#" + tries + ": <b>" + curGuess + "</b> -> [OK:" + ok + "] [?:" + near + "]</div>" + h.innerHTML;
+  if (ok === 4) h.innerHTML = "<div><strong>ACCESS GRANTED! Code was " + secretCode + "!</strong></div>" + h.innerHTML;
+  else if (tries >= 7) h.innerHTML = "<div><strong>LOCKED OUT! Code was " + secretCode + ".</strong></div>" + h.innerHTML;
+  curGuess = ""; updateCodeDisp();
+}
+
+loadPet();
+</script>
 </body>
 </html>`);
 }
