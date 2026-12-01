@@ -404,13 +404,28 @@ function toggleKoboBox(id) {
   if (id === "cab-code" && el.style.display === "block" && !window.codeReady) initCode();
 }
 
-// --- GAME 1: CYBER-HATCH (GLITCH PET) ---
 var pet = null;
 var PET_ART = {
-  "Byte-Fox": ["  /\\_/\\  \n ( o.o ) \n  > ^ <  ", "  /\\_/\\  \n (=^.^=) \n /|   |\\ ", " /\\___/\\ \n( [O.O] )\n/||===||\\"],
-  "Glitch-Cat": ["  |\\_/|  \n ( x_o ) \n  (___)~ ", "  |\\_/|  \n (#@_@#) \n /|~~~|\\~", " /\\___/\\ \n([X]_[O])\n<||###||>~"],
-  "Shadow-Wisp": ["   .-.   \n  (o o)  \n   '-'   ", "  .-~-.  \n ( o_o ) \n  '~~~'  ", " .--^--. \n( [o_o] )\n '~vvv~' "],
-  "Gold-Dragon": ["  <^v^>  \n  (o.o)  \n  /___\\  ", " /\\^v^/\\ \n ( >.< ) \n /|===|\\ ", "/\\\\^V^//\\\n( [>.<] )\n<||\$\$\$||>"]
+  "Byte-Fox": [
+    ["  /\\_/\\  ", " ( o.o ) ", "  > ^ <  "].join("<br>"),
+    ["  /\\_/\\  ", " (=^.^=) ", " /|   |\\ "].join("<br>"),
+    [" /\\___/\\ ", "( [O.O] )", "/||===||\\"].join("<br>")
+  ],
+  "Glitch-Cat": [
+    ["  |\\_/|  ", " ( x_o ) ", "  (___)~ "].join("<br>"),
+    ["  |\\_/|  ", " (#@_@#) ", " /|~~~|\\~"].join("<br>"),
+    [" /\\___/\\ ", "([X]_[O])", "<||###||>~"].join("<br>")
+  ],
+  "Shadow-Wisp": [
+    ["   .-.   ", "  (o o)  ", "   '-'   "].join("<br>"),
+    ["  .-~-.  ", " ( o_o ) ", "  '~~~'  "].join("<br>"),
+    [" .--^--. ", "( [o_o] )", " '~vvv~' "].join("<br>")
+  ],
+  "Gold-Dragon": [
+    ["  <^v^>  ", "  (o.o)  ", "  /___\\  "].join("<br>"),
+    [" /\\^v^/\\ ", " ( >.< ) ", " /|===|\\ "].join("<br>"),
+    ["/\\^V^/\\", "( [>.<] )", "<||\$\$\$||>"].join("<br>")
+  ]
 };
 
 function loadPet() {
@@ -420,10 +435,7 @@ function loadPet() {
 function savePet() {
   try { localStorage.setItem("kobo_cyber_pet", JSON.stringify(pet)); } catch (e) {}
 }
-function hatchPet(species) {
-  pet = { sp: species, lvl: 1, xp: 0, hp: 100, wins: 0 };
-  savePet(); renderPet();
-}
+function hatchPet(species) { pet = { sp: species, lvl: 1, xp: 0, hp: 100, wins: 0 }; savePet(); renderPet(); }
 function resetPet() { pet = null; try { localStorage.removeItem("kobo_cyber_pet"); } catch (e) {} renderPet(); }
 
 function renderPet() {
@@ -450,32 +462,22 @@ function petAction(act) {
 
 function fightMove(move) {
   if (!pet) return;
-  var moves = ["OVERCLOCK", "FIREWALL", "GLITCH"];
-  var cpu = moves[Math.floor(Math.random() * 3)];
-  var log = document.getElementById("pet-log");
-  if (move === cpu) { log.innerHTML = "Tie! Bug also used " + cpu + "."; }
+  var moves = ["OVERCLOCK", "FIREWALL", "GLITCH"], cpu = moves[Math.floor(Math.random() * 3)], log = document.getElementById("pet-log");
+  if (move === cpu) { log.innerHTML = "Tie! Bug used " + cpu + "."; }
   else if ((move === "OVERCLOCK" && cpu === "GLITCH") || (move === "FIREWALL" && cpu === "OVERCLOCK") || (move === "GLITCH" && cpu === "FIREWALL")) {
     pet.wins += 1; pet.xp += 15; log.innerHTML = "WIN! " + move + " beats " + cpu + "! +15 XP";
     if (pet.xp >= 30) { pet.lvl += 1; pet.xp -= 30; pet.hp = 100; }
-  } else {
-    pet.hp = Math.max(10, pet.hp - 15); log.innerHTML = "HIT! Bug's " + cpu + " beat " + move + " (-15 HP).";
-  }
+  } else { pet.hp = Math.max(10, pet.hp - 15); log.innerHTML = "HIT! Bug's " + cpu + " beat " + move + " (-15 HP)."; }
   savePet(); renderPet();
 }
 
-// --- GAME 2: GRID-SWEEPER (6x6) ---
 var mines = [], revealed = [], flagged = [], flagMode = false, mineOver = false;
-function toggleFlagMode() {
-  flagMode = !flagMode;
-  document.getElementById("btn-flag-mode").innerHTML = "Tap: " + (flagMode ? "FLAG [!]" : "REVEAL");
-}
+function toggleFlagMode() { flagMode = !flagMode; document.getElementById("btn-flag-mode").innerHTML = "Tap: " + (flagMode ? "FLAG [!]" : "REVEAL"); }
 function initMines() {
   window.mineReady = true; mines = []; revealed = []; flagged = []; mineOver = false;
   for (var i = 0; i < 36; i++) { mines[i] = 0; revealed[i] = 0; flagged[i] = 0; }
-  var placed = 0;
-  while (placed < 6) { var r = Math.floor(Math.random() * 36); if (!mines[r]) { mines[r] = 1; placed++; } }
-  document.getElementById("mine-status").innerHTML = "Avoid 6 Bugs!";
-  drawMines();
+  var placed = 0; while (placed < 6) { var r = Math.floor(Math.random() * 36); if (!mines[r]) { mines[r] = 1; placed++; } }
+  document.getElementById("mine-status").innerHTML = "Avoid 6 Bugs!"; drawMines();
 }
 function drawMines() {
   var b = document.getElementById("mine-board"); b.innerHTML = "";
@@ -485,12 +487,9 @@ function drawMines() {
       (function(idx) {
         var cell = document.createElement("div");
         cell.style.cssText = "display:table-cell;width:38px;height:38px;border:2px solid #000;text-align:center;vertical-align:middle;font-weight:bold;background:" + (revealed[idx] ? "#fff" : "#ddd");
-        if (revealed[idx]) {
-          if (mines[idx]) cell.innerHTML = "X";
-          else { var n = countAdj(idx); cell.innerHTML = n ? n : "."; }
-        } else if (flagged[idx]) cell.innerHTML = "!";
-        cell.onclick = function() { tapMine(idx); };
-        row.appendChild(cell);
+        if (revealed[idx]) { if (mines[idx]) cell.innerHTML = "X"; else { var n = countAdj(idx); cell.innerHTML = n ? n : "."; } }
+        else if (flagged[idx]) cell.innerHTML = "!";
+        cell.onclick = function() { tapMine(idx); }; row.appendChild(cell);
       })(r * 6 + c);
     }
     b.appendChild(row);
@@ -498,10 +497,7 @@ function drawMines() {
 }
 function countAdj(idx) {
   var r = Math.floor(idx / 6), c = idx % 6, cnt = 0;
-  for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
-    var nr = r + dr, nc = c + dc;
-    if (nr >= 0 && nr < 6 && nc >= 0 && nc < 6 && mines[nr * 6 + nc]) cnt++;
-  }
+  for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) { var nr = r + dr, nc = c + dc; if (nr >= 0 && nr < 6 && nc >= 0 && nc < 6 && mines[nr * 6 + nc]) cnt++; }
   return cnt;
 }
 function tapMine(idx) {
@@ -510,14 +506,10 @@ function tapMine(idx) {
   if (flagged[idx]) return;
   revealed[idx] = 1;
   if (mines[idx]) { mineOver = true; for (var i = 0; i < 36; i++) if (mines[i]) revealed[i] = 1; document.getElementById("mine-status").innerHTML = "BOOM! Hit a Bug!"; }
-  else {
-    var safe = 0; for (var j = 0; j < 36; j++) if (revealed[j] && !mines[j]) safe++;
-    if (safe === 30) { mineOver = true; document.getElementById("mine-status").innerHTML = "YOU CLEARED THE GRID!"; }
-  }
+  else { var safe = 0; for (var j = 0; j < 36; j++) if (revealed[j] && !mines[j]) safe++; if (safe === 30) { mineOver = true; document.getElementById("mine-status").innerHTML = "CLEARED!"; } }
   drawMines();
 }
 
-// --- GAME 3: CODE-BREAKER (4-DIGIT) ---
 var secretCode = "", curGuess = "", tries = 0;
 function initCode() {
   window.codeReady = true; secretCode = ""; curGuess = ""; tries = 0;
@@ -526,22 +518,17 @@ function initCode() {
   var pad = document.getElementById("code-pad"); pad.innerHTML = "";
   for (var d = 0; d <= 9; d++) {
     (function(digit) {
-      var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn-secondary";
-      btn.style.margin = "2px"; btn.innerHTML = digit;
-      btn.onclick = function() { if (curGuess.length < 4) { curGuess += digit; updateCodeDisp(); } };
-      pad.appendChild(btn);
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn-secondary"; btn.style.margin = "2px"; btn.innerHTML = digit;
+      btn.onclick = function() { if (curGuess.length < 4) { curGuess += digit; updateCodeDisp(); } }; pad.appendChild(btn);
     })(d);
   }
   updateCodeDisp();
 }
-function updateCodeDisp() {
-  var out = []; for (var i = 0; i < 4; i++) out.push(curGuess[i] || "_");
-  document.getElementById("code-display").innerHTML = out.join(" ");
-}
+function updateCodeDisp() { var out = []; for (var i = 0; i < 4; i++) out.push(curGuess[i] || "_"); document.getElementById("code-display").innerHTML = out.join(" "); }
 function codeClear() { curGuess = ""; updateCodeDisp(); }
 function codeGuess() {
   if (curGuess.length < 4 || tries >= 7) return;
-  tries++; var ok = 0, near = 0, usedS =, usedG =;
+  tries++; var ok = 0, near = 0, usedS = [], usedG = [];
   for (var i = 0; i < 4; i++) if (curGuess[i] === secretCode[i]) { ok++; usedS[i] = usedG[i] = 1; }
   for (var a = 0; a < 4; a++) if (!usedG[a]) for (var b = 0; b < 4; b++) if (!usedS[b] && curGuess[a] === secretCode[b]) { near++; usedS[b] = 1; break; }
   var h = document.getElementById("code-history");
@@ -550,7 +537,6 @@ function codeGuess() {
   else if (tries >= 7) h.innerHTML = "<div><strong>LOCKED OUT! Code was " + secretCode + ".</strong></div>" + h.innerHTML;
   curGuess = ""; updateCodeDisp();
 }
-
 loadPet();
 </script>
 </body>
