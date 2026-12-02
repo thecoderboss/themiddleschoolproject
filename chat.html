@@ -531,7 +531,7 @@ body, input, button, select {
 
         <!-- MASTER ARCADE DRAWER TOGGLE -->
         <div style="margin-bottom: 12px;">
-            <button class="btn-submit" style="background: #111; color: #0f0; border: 2px solid #0f0; letter-spacing: 1px;" onclick="toggleArcadeDrawer()">🕹️ OPEN / CLOSE ARCADE (4 GAMES)</button>
+            <button class="btn-submit" style="background: #111; color: #0f0; border: 2px solid #0f0; letter-spacing: 1px;" onclick="toggleArcadeDrawer()">🕹️ OPEN / CLOSE ARCADE (5 GAMES)</button>
         </div>
         
         <!-- EVERYTHING INSIDE HERE STAYS HIDDEN UNTIL CLICKED -->
@@ -626,6 +626,40 @@ body, input, button, select {
                     <button class="btn-arcade" onclick="postFlapScore()">🏆 Post Score to Chat</button>
                 </div>
             </div>
+                    
+            <!-- CYBER-CLICKER TOGGLE & CABINET -->
+        <div style="margin-bottom: 10px;">
+            <button class="btn-submit" style="padding: 6px 0; font-size: 13px; background: #1a1400; color: #ffd700; border-color: #ffd700;" onclick="toggleCyberClicker()">⚡ Play/Stop Cyber-Clicker</button>
+        </div>
+        
+        <div id="clicker-cabinet" class="arcade-box hidden" style="border-color: #ffd700; background: #0d0a00; color: #fff; text-align: center; padding: 10px;">
+            <div class="arcade-header" style="color: #ffd700; margin-bottom: 8px;">
+                <span>BITS: <span id="cc-bits">0</span></span>
+                <span>PER CLICK: <span id="cc-cpc">1</span></span>
+                <span>PER SEC: <span id="cc-cps">0</span></span>
+            </div>
+
+            <!-- Big Clickable Core -->
+            <div style="margin: 12px 0;">
+                <button id="cc-main-btn" onclick="clickCyberCore()" style="background: #ffd700; color: #000; border: 3px solid #fff; border-radius: 50%; width: 100px; height: 100px; font-weight: bold; font-size: 14px; cursor: pointer; box-shadow: 0 0 15px #ffd700;">
+                    ⚡ HACK<br>CORE
+                </button>
+            </div>
+
+            <!-- Upgrades Grid -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; font-size: 11px;">
+                <button class="btn-arcade" id="cc-upg-click" onclick="buyClickUpgrade()">🖱️ Overclock (+1/click)<br>Cost: <span id="cc-cost-click">15</span></button>
+                <button class="btn-arcade" id="cc-upg-bot" onclick="buyAutoUpgrade()">🤖 Script Bot (+1/sec)<br>Cost: <span id="cc-cost-bot">25</span></button>
+                <button class="btn-arcade" id="cc-upg-server" onclick="buyServerUpgrade()">🖥️ Quantum Node (+5/sec)<br>Cost: <span id="cc-cost-server">120</span></button>
+                <button class="btn-arcade" id="cc-upg-ai" onclick="buyAIUpgrade()">🧠 Rogue AI (+20/sec)<br>Cost: <span id="cc-cost-ai">500</span></button>
+            </div>
+
+            <div class="arcade-controls">
+                <button class="btn-arcade" onclick="postClickerScore()">🏆 Post Score to Chat</button>
+                <button class="btn-arcade" style="background: #ffaaaa;" onclick="resetCyberClicker()">🔄 Reset</button>
+            </div>
+        </div>
+
             
             <!--END OF GAMES-->
          </div>
