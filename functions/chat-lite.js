@@ -271,6 +271,7 @@ export async function onRequest(context) {
 
     adminPanelHtml = `<div style="border:2px dashed #000; padding:8px; background:#f5f5f5; text-align:left; margin-bottom:12px; font-size:13px;">
       <strong>ADMIN / OWNER CONTROLS</strong>
+      ${ownerPromoteHtml}
       <div style="margin-top:6px;"><b>Pending Approvals:</b> ${pendHtml}</div>
       <form method="POST" action="/chat-lite" style="margin-top:8px;">
         <input type="hidden" name="action" value="ban">
@@ -278,6 +279,7 @@ export async function onRequest(context) {
         <button type="submit" class="btn-logout" style="margin-top:4px;">Issue Ban</button>
       </form>
     </div>`;
+
   }
 
   return htmlResponse(`<!DOCTYPE html>
