@@ -758,7 +758,7 @@ function checkChatHours() {
             document.getElementById("login-instructions").classList.add("hidden");
             document.getElementById("app-interface").classList.remove("hidden");
             document.getElementById("current-user-display").innerText = userEmail;
-            startLivePresence(username, userRole, currentRoom);
+            startLivePresence();
             
             var savedRole = localStorage.getItem("sb_user_role") || "user";
             
@@ -944,14 +944,22 @@ function checkChatHours() {
     document.getElementById("presence-full-list").classList.toggle("hidden");
 }
 
-function startLivePresence(username, role, roomId) {
-    if (!window.supabase) return;
-    if (window.presenceChannel) window.presenceChannel.unsubscribe();
+function startLivePresence() {
+    if (!window.supabase) {
+        setTimeout(startLivePresence, 250);
+        return;
+    }
+    var username = (document.getElementById("current-user-display").innerText || "").trim();
+    var role = (document.getElementById("user-role-display").innerText || "user").trim().toLowerCase();
+    var roomId = (document.getElementById("current-room-display").innerText || "global").trim();
+    if (!username) return;
 
+    if (window.presenceChannel) window.presenceChannel.unsubscribe();
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    const channel = sb.channel("presence:" + (roomId || "global"), {
+    const channel = sb.channel("presence:" + roomId, {
         config: { presence: { key: username } }
     });
+
 
     channel.on("presence", { event: "sync" }, function() {
         const state = channel.presenceState();
@@ -1562,7 +1570,7 @@ function executeBanRequest(targetEmail, jwtToken) {
         document.getElementById("chat-room-input").value = chosenRoom;
         document.getElementById("chat-room-password").value = chosenPassword;
         document.getElementById("current-room-display").innerText = chosenRoom + " (Locked 🔑)";
-        startLivePresence(username, userRole, currentRoom);
+        startLivePresence();
         
         fetchRequestMessages();
     }
@@ -1571,7 +1579,7 @@ function executeBanRequest(targetEmail, jwtToken) {
         document.getElementById("chat-room-input").value = "global";
         document.getElementById("chat-room-password").value = "";
         document.getElementById("current-room-display").innerText = "global";
-        startLivePresence(username, userRole, currentRoom);
+        startLivePresence();
         fetchRequestMessages();
     }
 
