@@ -378,7 +378,7 @@ export async function onRequest(context) {
     </div>
 
 
-    <div class="message-feed">${feedHtml}</div>
+    <div id="chat-feed" class="message-feed">${feedHtml}</div>
 
 
     <form method="POST" action="/chat-lite" class="input-row">
@@ -559,6 +559,8 @@ function codeGuess() {
   else if (tries >= 7) h.innerHTML = "<div><strong>LOCKED OUT! Code was " + secretCode + ".</strong></div>" + h.innerHTML;
   curGuess = ""; updateCodeDisp();
 }
+var feedBox = document.getElementById("chat-feed");
+if (feedBox) feedBox.scrollTop = feedBox.scrollHeight;
 loadPet();
 </script>
 </body>
