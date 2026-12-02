@@ -664,6 +664,11 @@ body, input, button, select {
             <!--END OF GAMES-->
          </div>
 
+        <div id="presence-bar" onclick="togglePresenceList()" style="background:#0d131f; border:1px solid #00f0ff; color:#00ff88; padding:6px 10px; margin-bottom:8px; border-radius:4px; font-size:12px; text-align:left; cursor:pointer; user-select:none;">
+            <span id="presence-summary">🟢 Connecting live roster...</span>
+            <div id="presence-full-list" class="hidden" style="margin-top:6px; padding-top:6px; border-top:1px dashed #2b3545; max-height:110px; overflow-y:auto; color:#e6edf3; line-height:1.5;"></div>
+        </div>
+
                <!-- LIVE CONVERSATION STREAM FEED -->
         <div class="message-feed" id="chat-stream">
             Loading recent messages...
@@ -800,11 +805,7 @@ function checkChatHours() {
                     return;
                 }
 
-                // Announce join once per tab session (won't spam on page refresh)
-                if (!sessionStorage.getItem("joined_announced")) {
-                    sendJoinBroadcast(email);
-                    sessionStorage.setItem("joined_announced", "true");
-                }
+    
                 
                 var displayRole = assignedRole;
                 if (assignedRole === "owner") displayRole = "Owner";
@@ -917,80 +918,10 @@ function checkChatHours() {
 
             var leaveSent = false;
 
-    function sendLeaveMessage(isUnload) {
-        if (leaveSent) return;
-        var userEmail = localStorage.getItem("sb_user_email");
-        var token = localStorage.getItem("sb_token");
-        if (!userEmail || !token) return;
-
-        leaveSent = true;
-        var username = userEmail.split("@")[0];
-        var roomInput = document.getElementById("chat-room-input");
-        var passInput = document.getElementById("chat-room-password");
-        var roomId = roomInput ? (roomInput.value.trim() || "global") : "global";
-        var roomPassword = passInput ? (passInput.value.trim() || "") : "";
-
-        // Save timestamp to sessionStorage (survives refresh, wiped on tab close)
-        if (isUnload) {
-            sessionStorage.setItem("chat_unload_ts", Date.now().toString());
-            sessionStorage.setItem("chat_unload_user", username);
-        }
-
-        var payload = {
-            name: username,
-            message: username + " has left the chat.",
-            role: "system",
-            room_id: roomId,
-            room_password: roomId === "global" ? "" : roomPassword
-        };
-
-        fetch(SUPABASE_URL + "/rest/v1/online_chat", {
-            method: "POST",
-            headers: {
-                "apikey": SUPABASE_KEY,
-                "Authorization": "Bearer " + token,
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(payload),
-            keepalive: true
-        }).catch(function() {});
-    }
-
-    window.addEventListener("pagehide", function() {
-        sendLeaveMessage(true);
-    });
-
-        function cleanRefreshLeaveMessage() {
-        var ts = parseInt(sessionStorage.getItem("chat_unload_ts") || "0", 10);
-        var username = sessionStorage.getItem("chat_unload_user");
-        var token = localStorage.getItem("sb_token");
-
-        sessionStorage.removeItem("chat_unload_ts");
-        sessionStorage.removeItem("chat_unload_user");
-
-        // If the page came back within 8 seconds, it was a refresh—delete the leave message!
-        if (ts && username && token && (Date.now() - ts) < 8000) {
-            var leaveText = username + " has left the chat.";
-            var delUrl = SUPABASE_URL + "/rest/v1/online_chat?role=eq.system&message=eq." + encodeURIComponent(leaveText);
-
-            fetch(delUrl, {
-                method: "DELETE",
-                headers: {
-                    "apikey": SUPABASE_KEY,
-                    "Authorization": "Bearer " + token
-                }
-            }).then(function() {
-                if (typeof fetchRequestMessages === "function") fetchRequestMessages();
-            }).catch(function() {});
-        }
-    }
-
-    cleanRefreshLeaveMessage();
-
+ 
 
         
     function handleLogout() {
-        sendLeaveMessage();
         localStorage.removeItem("sb_token");
         localStorage.removeItem("sb_user_email");
         localStorage.removeItem("sb_user_role");
@@ -1483,10 +1414,6 @@ function executeBanRequest(targetEmail, jwtToken) {
     }
             
 
-    function sendJoinBroadcast(userEmail) {
-        var username = userEmail.split('@')[0];
-        sendSystemBroadcast(username + " has joined the chat.");
-    }
 
     function fetchPendingUsers() {
         var listBox = document.getElementById("pending-users-list");
