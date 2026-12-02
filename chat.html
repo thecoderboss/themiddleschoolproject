@@ -540,7 +540,7 @@ body, input, button, select {
 
         <!-- MASTER ARCADE DRAWER TOGGLE -->
         <div style="margin-bottom: 12px;">
-            <button class="btn-submit" style="background: #111; color: #0f0; border: 2px solid #0f0; letter-spacing: 1px;" onclick="toggleArcadeDrawer()">🕹️ OPEN / CLOSE ARCADE (5 GAMES)</button>
+            <button class="btn-submit" style="background: #111; color: #0f0; border: 2px solid #0f0; letter-spacing: 1px;" onclick="toggleArcadeDrawer()">🕹️ OPEN / CLOSE ARCADE (6 GAMES)</button>
         </div>
         
         <!-- EVERYTHING INSIDE HERE STAYS HIDDEN UNTIL CLICKED -->
@@ -548,7 +548,7 @@ body, input, button, select {
         <!--ALL THE GAMES ARE IN THIS DIV-->
          <!-- RETRO ARCADE TOGGLE & SPACE INVADERS CABINET -->
         <div style="margin-bottom: 10px;">
-            <button class="btn-submit" style="padding: 6px 0; font-size: 13px; background: #222;" onclick="toggleSpaceInvaders()">👾 Play/Stop Cyber Invaders!</button>
+            <button class="btn-submit" style="padding: 6px 0; font-size: 13px; background: #222;" onclick="toggleSpaceInvaders()">👾 Play/Stop Cyber Invaders</button>
         </div>
         
         <div id="arcade-cabinet" class="arcade-box hidden">
@@ -669,7 +669,21 @@ body, input, button, select {
             </div>
         </div>
 
-            
+            <!-- CHAT-MAFIA MULTIPLAYER SOCIAL DEDUCTION -->
+        <div style="margin-bottom: 10px;">
+            <button class="btn-submit" style="padding: 6px 0; font-size: 13px; background: #1f0808; color: #ff4444; border-color: #ff4444;" onclick="toggleChatMafia()">🕵️ Play/Stop CHAT-MAFIA (Multiplayer)</button>
+        </div>
+        <div id="mafia-cabinet" class="hidden" style="background: #0b0e14; border: 2px solid #ff4444; padding: 10px; margin-top: 8px; border-radius: 6px; color: #eee; font-size: 12px; text-align: left;">
+            <div style="color: #ff4444; font-weight: bold; font-size: 13px; margin-bottom: 6px;">
+                🕵️ CHAT-MAFIA • LIVE SOCIAL DEDUCTION (CROSS-PLAY WITH KOBO!)
+            </div>
+            <div id="mafia-event-box" style="background: #161b26; border: 1px dashed #ff4444; padding: 6px; margin-bottom: 8px; color: #ffd700;">
+                Loading live lobby...
+            </div>
+            <div id="mafia-role-box" style="margin-bottom: 8px;"></div>
+            <div id="mafia-controls" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+        </div>
+
             <!--END OF GAMES-->
          </div>
 
@@ -1989,6 +2003,7 @@ function executeBanRequest(targetEmail, jwtToken) {
 <script src="cyber-breaker.js"></script>
 <script src="cyber-flap.js"></script>
 <script src="cyber-clicker.js"></script>
+<script src="chat-mafia.js"></script>
 <script src="PROTOCOL-ZERO/cyber-rpg-utilities.js"></script>
 <script src="PROTOCOL-ZERO/cyber-rpg-part1.js"></script>
 <script src="PROTOCOL-ZERO/cyber-rpg-part2.js"></script>
