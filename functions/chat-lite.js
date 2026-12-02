@@ -535,11 +535,26 @@ function updateCodeDisp() { var out = []; for (var i = 0; i < 4; i++) out.push(c
 function codeClear() { curGuess = ""; updateCodeDisp(); }
 function codeGuess() {
   if (curGuess.length < 4 || tries >= 7) return;
-  tries++; var ok = 0, near = 0, usedS = [], usedG = [];
-  for (var i = 0; i < 4; i++) if (curGuess[i] === secretCode[i]) { ok++; usedS[i] = usedG[i] = 1; }
-  for (var a = 0; a < 4; a++) if (!usedG[a]) for (var b = 0; b < 4; b++) if (!usedS[b] && curGuess[a] === secretCode[b]) { near++; usedS[b] = 1; break; }
+  tries++;
+  var ok = 0, usedS = [], usedG = [], tags = [];
+  for (var i = 0; i < 4; i++) {
+    if (curGuess[i] === secretCode[i]) {
+      ok++; usedS[i] = usedG[i] = 1;
+      tags[i] = "<b>[" + curGuess[i] + ":OK]</b>";
+    }
+  }
+  for (var a = 0; a < 4; a++) {
+    if (usedG[a]) continue;
+    var found = false;
+    for (var b = 0; b < 4; b++) {
+      if (!usedS[b] && curGuess[a] === secretCode[b]) {
+        usedS[b] = 1; found = true; break;
+      }
+    }
+    tags[a] = found ? "[" + curGuess[a] + ":?]" : "[" + curGuess[a] + ":X]";
+  }
   var h = document.getElementById("code-history");
-  h.innerHTML = "<div>#" + tries + ": <b>" + curGuess + "</b> -> [OK:" + ok + "] [?:" + near + "]</div>" + h.innerHTML;
+  h.innerHTML = "<div>#" + tries + ": " + tags.join(" ") + "</div>" + h.innerHTML;
   if (ok === 4) h.innerHTML = "<div><strong>ACCESS GRANTED! Code was " + secretCode + "!</strong></div>" + h.innerHTML;
   else if (tries >= 7) h.innerHTML = "<div><strong>LOCKED OUT! Code was " + secretCode + ".</strong></div>" + h.innerHTML;
   curGuess = ""; updateCodeDisp();
