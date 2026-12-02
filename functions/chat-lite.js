@@ -132,7 +132,18 @@ export async function onRequest(context) {
         });
       }
       return Response.redirect(new URL("/chat-lite", request.url), 303);
+        } else if (action === "promote" && token && userRole === "owner") {
+      const targetEmail = (form.get("target_email") || "").trim().toLowerCase();
+      if (targetEmail) {
+        await fetch(`${SUPABASE_URL}/rest/v1/user_roles?email=eq.${encodeURIComponent(targetEmail)}`, {
+          method: "PATCH",
+          headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ role: "admin" })
+        });
+      }
+      return Response.redirect(new URL("/chat-lite", request.url), 303);
     }
+
 
   }
   // Render Login Page if not logged in
@@ -247,6 +258,16 @@ export async function onRequest(context) {
           <span>${escapeHtml(u.email)}</span> <button type="submit" class="btn-secondary" style="padding:2px 6px;">Approve</button>
         </form>`).join("")
       : "<i>None pending.</i>";
+
+        const ownerPromoteHtml = userRole === "owner"
+      ? `<form method="POST" action="/chat-lite" style="margin-top:8px; border-bottom:1px dashed #000; padding-bottom:8px;">
+           <input type="hidden" name="action" value="promote">
+           <b>Promote User to Admin:</b>
+           <input type="text" name="target_email" class="field-box" style="padding:6px;font-size:13px;" placeholder="user@chat.com" required>
+           <button type="submit" class="btn-secondary" style="margin-top:4px;">Grant Admin</button>
+         </form>`
+      : "";
+
 
     adminPanelHtml = `<div style="border:2px dashed #000; padding:8px; background:#f5f5f5; text-align:left; margin-bottom:12px; font-size:13px;">
       <strong>ADMIN / OWNER CONTROLS</strong>
