@@ -391,47 +391,89 @@
 .btn-arcade { background: #fff; color: #000; border: 2px solid #000; font-family: monospace; font-weight: bold; font-size: 12px; padding: 4px 10px; cursor: pointer; }
 .btn-arcade:active { background: #0f0; }
 
-        /* ================= AI BOT BUBBLES & BADGES ================= */
+        /* ================= AI BOT CUSTOM SIGNATURE EFFECTS ================= */
+
+/* 1. thecoderbossGPT: Obsidian Mainframe Terminal */
 .msg-ai-thecoderboss {
-    border-left: 4px solid #ffd700 !important;
-    background: linear-gradient(90deg, rgba(255, 215, 0, 0.14), #f9f9f9) !important;
+    background: linear-gradient(135deg, #111116 0%, #1d1a10 100%) !important;
+    color: #f5e6b3 !important;
+    border: 1px solid #b8860b !important;
+    border-left: 5px solid #ffd700 !important;
+    box-shadow: inset 0 0 10px rgba(255, 215, 0, 0.15);
+}
+.msg-ai-thecoderboss .msg-user {
+    color: #ffd700 !important;
+    text-shadow: 0 0 6px rgba(255, 215, 0, 0.7);
 }
 .badge-ai-thecoderboss {
-    background: #000; color: #ffd700; font-weight: bold; font-size: 11px;
-    padding: 1px 5px; margin-left: 4px; border: 1px solid #ffd700;
+    animation: aiChipGold 2s infinite alternate ease-in-out;
+}
+@keyframes aiChipGold {
+    from { box-shadow: 0 0 2px #ffd700; }
+    to { box-shadow: 0 0 9px #ffd700, 0 0 2px #fff; }
 }
 
+/* 2. idkGPT: Sleepy Vaporwave Screensaver Drift */
 .msg-ai-idk {
-    border-left: 4px solid #00ddff !important;
-    background: linear-gradient(90deg, rgba(0, 221, 255, 0.12), #f9f9f9) !important;
+    background: linear-gradient(120deg, #e8f8ff, #eef2ff, #e0f7fa, #e8f8ff) !important;
+    background-size: 300% 300% !important;
+    border-left: 5px solid #00b8d4 !important;
+    animation: idkVaporDrift 8s infinite ease-in-out !important;
+}
+@keyframes idkVaporDrift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
 }
 .badge-ai-idk {
-    background: #001f33; color: #00ddff; font-weight: bold; font-size: 11px;
-    padding: 1px 5px; margin-left: 4px; border: 1px solid #00ddff;
+    animation: idkSleepBlink 3.5s infinite steps(1);
+}
+@keyframes idkSleepBlink {
+    0%, 85% { opacity: 1; }
+    90% { opacity: 0.35; }
 }
 
+/* 3. celiaseesallGPT: All-Seeing Crimson Watch-Eye Heartbeat */
 .msg-ai-celia {
-    border-left: 4px solid #ff1493 !important;
-    background: linear-gradient(90deg, rgba(255, 20, 147, 0.15), #1a000d) !important;
-    color: #ffb3d9 !important;
+    background: radial-gradient(circle at top left, #2e0018 0%, #120009 80%) !important;
+    color: #ffc2e2 !important;
+    border: 1px solid #800040 !important;
+    border-left: 5px solid #ff1493 !important;
+    animation: celiaHeartbeat 3.2s infinite ease-in-out !important;
 }
-.badge-ai-celia {
-    background: #2b0016; color: #ff1493; font-weight: bold; font-size: 11px;
-    padding: 1px 5px; margin-left: 4px; border: 1px solid #ff1493;
+@keyframes celiaHeartbeat {
+    0%, 100% { box-shadow: 0 0 6px rgba(255, 20, 147, 0.25); border-left-color: #ff1493; }
+    18% { box-shadow: 0 0 18px rgba(255, 20, 147, 0.75); border-left-color: #ff80c8; }
+    32% { box-shadow: 0 0 8px rgba(255, 20, 147, 0.3); }
+    46% { box-shadow: 0 0 15px rgba(255, 0, 85, 0.65); border-left-color: #ff4da6; }
+}
+.msg-ai-celia .msg-user {
+    color: #ff66b8 !important;
+    text-shadow: 0 0 8px rgba(255, 20, 147, 0.85);
 }
 
+/* 4. shadowGPT: Hyper-Bubbly Candy Shimmer + Bouncing Pixel Badge */
 .msg-ai-shadow {
-    border-left: 4px solid #ffea00 !important;
-    background: linear-gradient(90deg, rgba(255, 234, 0, 0.2), rgba(255, 105, 180, 0.15)) !important;
+    background: linear-gradient(115deg, #fff5ba 0%, #ffe0f0 50%, #e0f7ff 100%) !important;
+    background-size: 200% 200% !important;
+    border: 1.5px solid #ff69b4 !important;
+    border-left: 5px solid #ffea00 !important;
+    animation: shadowCandyPop 4s infinite alternate ease-in-out !important;
+}
+@keyframes shadowCandyPop {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 100% 50%; }
 }
 .badge-ai-shadow {
-    background: #ff69b4; color: #fff; font-weight: bold; font-size: 11px;
-    padding: 1px 5px; margin-left: 4px; border: 1px solid #000;
+    display: inline-block;
+    animation: shadowBadgeBounce 1.4s infinite ease-in-out;
 }
-.msg-ai-thecoderboss .msg-user { color: #b8860b !important; }
+@keyframes shadowBadgeBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2.5px); }
+}
 .msg-ai-idk .msg-user { color: #0077aa !important; }
-.msg-ai-celia .msg-user { color: #ff66b8 !important; }
 .msg-ai-shadow .msg-user { color: #d63384 !important; }
+
 /* Cyberpunk terminal font for the main chat feed, header & inputs */
 body, input, button, select {
     font-family: 'Share Tech Mono', monospace;
