@@ -178,6 +178,12 @@ export async function onRequest(context) {
   const msgRes = await fetch(`${queryUrl}&select=*&order=created_at.desc&limit=25`, {
     headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${token}` }
   });
+  if (msgRes.status === 401) {
+    const headers = new Headers({ "Location": "/chat-lite" });
+    headers.append("Set-Cookie", "sb_token=; Path=/; Max-Age=0");
+    return new Response(null, { status: 303, headers });
+  }
+
   const messages = await msgRes.json();
 
   let feedHtml = `<p><i>The board is empty. (HTTP ${msgRes.status})</i></p>`;
