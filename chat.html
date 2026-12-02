@@ -23,6 +23,15 @@
         }
       })();
     </script>
+    <script>
+        (function() {
+        var s = document.createElement("script");
+        var host = ["cdn", "jsdelivr", "net"].join(".");
+        var path = ["", "npm", "@supabase", "supabase-js@2"].join("/");
+        s.src = "https://" + host + path;
+        document.head.appendChild(s);
+        })();
+    </script>
         <style>
         body { font-family: monospace, Courier, serif; background-color: #fff; color: #000; margin: 4%; font-size: 16px; line-height: 1.4; }
         .board-container { max-width: 500px; margin: 0 auto; text-align: center; }
@@ -749,6 +758,7 @@ function checkChatHours() {
             document.getElementById("login-instructions").classList.add("hidden");
             document.getElementById("app-interface").classList.remove("hidden");
             document.getElementById("current-user-display").innerText = userEmail;
+            startLivePresence(username, userRole, currentRoom);
             
             var savedRole = localStorage.getItem("sb_user_role") || "user";
             
@@ -928,6 +938,58 @@ function checkChatHours() {
         sessionStorage.removeItem("joined_announced");
         checkCurrentSession();
     }
+    
+    
+    function togglePresenceList() {
+    document.getElementById("presence-full-list").classList.toggle("hidden");
+}
+
+function startLivePresence(username, role, roomId) {
+    if (!window.supabase) return;
+    if (window.presenceChannel) window.presenceChannel.unsubscribe();
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const channel = sb.channel("presence:" + (roomId || "global"), {
+        config: { presence: { key: username } }
+    });
+
+    channel.on("presence", { event: "sync" }, function() {
+        const state = channel.presenceState();
+        const users = Object.keys(state).map(function(name) {
+            const info = (state[name] && state[name][0]) || {};
+            return { name: name, role: info.role || "user" };
+        });
+
+        // Sort Owner -> Admin -> Users alphabetically
+        const rank = { owner: 0, admin: 1, user: 2 };
+        users.sort(function(a, b) {
+            return (rank[a.role] ?? 2) - (rank[b.role] ?? 2) || a.name.localeCompare(b.name);
+        });
+
+        const total = users.length;
+        const preview = users.slice(0, 5).map(function(u) {
+            return u.role === "owner" ? u.name + " [OWNER]" : (u.role === "admin" ? u.name + " [ADMIN]" : u.name);
+        }).join(", ");
+        const extra = total > 5 ? " +" + (total - 5) + " more" : "";
+
+        document.getElementById("presence-summary").innerText =
+            "🟢 " + total + " Online: " + (preview || "Just you") + extra + (total > 5 ? " [Click to view all]" : "");
+
+        document.getElementById("presence-full-list").innerHTML = users.map(function(u) {
+            const tag = u.role === "owner" ? " <b>[OWNER]</b>" : (u.role === "admin" ? " <b>[ADMIN]</b>" : "");
+            return "• " + u.name + tag;
+        }).join("<br>");
+    });
+
+    channel.subscribe(async function(status) {
+        if (status === "SUBSCRIBED") {
+            await channel.track({ role: role || "user", online_at: new Date().toISOString() });
+        }
+    });
+
+    window.presenceChannel = channel;
+}
+
 
     function injectAdminLore(text) {
     if (!text) return "";
@@ -1500,6 +1562,7 @@ function executeBanRequest(targetEmail, jwtToken) {
         document.getElementById("chat-room-input").value = chosenRoom;
         document.getElementById("chat-room-password").value = chosenPassword;
         document.getElementById("current-room-display").innerText = chosenRoom + " (Locked 🔑)";
+        startLivePresence(username, userRole, currentRoom);
         
         fetchRequestMessages();
     }
@@ -1508,6 +1571,7 @@ function executeBanRequest(targetEmail, jwtToken) {
         document.getElementById("chat-room-input").value = "global";
         document.getElementById("chat-room-password").value = "";
         document.getElementById("current-room-display").innerText = "global";
+        startLivePresence(username, userRole, currentRoom);
         fetchRequestMessages();
     }
 
