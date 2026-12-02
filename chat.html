@@ -1967,15 +1967,20 @@ function executeBanRequest(targetEmail, jwtToken) {
         msgBox.value = "👾 [Space Invaders] Score: " + siScore + " (Wave " + siWave + " | High: " + siHigh + ")";
         submitRequestMessage();
     }
-    function toggleArcadeDrawer() {
-    var drawer = document.getElementById("arcade-drawer");
-    drawer.classList.toggle("hidden");
-    
-    // If closing the arcade drawer, automatically pause the 3 new games so they don't run in the background
-    if (drawer.classList.contains("hidden")) {
-        activeArcadeGame = null;
+        function toggleArcadeDrawer() {
+        var drawer = document.getElementById("arcade-drawer");
+        drawer.classList.toggle("hidden");
+        
+        // Automatically pause games when closing the arcade drawer
+        if (drawer.classList.contains("hidden")) {
+            activeArcadeGame = null;
+            if (typeof ccInterval !== "undefined" && ccInterval) {
+                clearInterval(ccInterval);
+                ccInterval = null;
+            }
+        }
     }
-}
+
      checkChatHours();
     if (document.getElementById("auth-gate")) {
         checkCurrentSession();
