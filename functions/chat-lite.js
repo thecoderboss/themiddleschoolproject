@@ -1,3 +1,5 @@
+import { handleMafiaAction, renderMafiaBox } from "./mafia-engine.js";
+
 const SUPABASE_URL = "https://" + ["hzcnqfzyehoctkviyfwf", "supabase", "co"].join(".");
 const SUPABASE_KEY = "sb_publishable_mEl59NFDbz1V7YS_kO_OTw_4PnkhrNT";
 
@@ -25,6 +27,10 @@ export async function onRequest(context) {
   if (request.method === "POST") {
     const form = await request.formData();
     const action = form.get("action");
+
+    if (action && action.startsWith("mafia_") && token && userEmail) {
+      return handleMafiaAction(action, form, userEmail, token, SUPABASE_URL, SUPABASE_KEY, request.url);
+    }
 
     if (action === "login" || action === "signup") {
       const email = (form.get("email") || "").trim().toLowerCase();
@@ -334,43 +340,9 @@ export async function onRequest(context) {
 
     <div id="kobo-arcade-drawer" style="display:none; border:2px dashed #000; padding:10px; margin-bottom:15px; background:#f4f4f4; text-align:left;">
 
-      <!-- GAME 1: CYBER-HATCH -->
-      <div style="margin-bottom:8px;">
-        <button type="button" class="btn-submit" style="padding:8px 0; font-size:13px;" onclick="toggleKoboBox('cab-pet')">Play / Hide CYBER-HATCH (Glitch Pet)</button>
-      </div>
-      <div id="cab-pet" style="display:none; border:2px solid #000; background:#fff; padding:8px; margin-bottom:10px;">
-        <div id="pet-select">
-          <strong>CHOOSE GLITCH EGG:</strong><br>
-          <button type="button" class="btn-secondary" style="margin:3px;" onclick="hatchPet('Byte-Fox')">Byte-Fox</button>
-          <button type="button" class="btn-secondary" style="margin:3px;" onclick="hatchPet('Glitch-Cat')">Glitch-Cat</button>
-          <button type="button" class="btn-secondary" style="margin:3px;" onclick="hatchPet('Shadow-Wisp')">Shadow-Wisp</button>
-          <button type="button" class="btn-secondary" style="margin:3px;" onclick="hatchPet('Gold-Dragon')">Gold-Dragon</button>
-        </div>
-        <div id="pet-lab" style="display:none;">
-          <strong id="pet-header"></strong>
-          <pre id="pet-art" style="border:2px dashed #000; padding:8px; text-align:center; font-size:14px; margin:6px 0;"></pre>
-          <div id="pet-stats" style="font-size:12px; border:1px solid #000; padding:5px; margin-bottom:6px;"></div>
-          <div id="pet-log" style="font-size:12px; font-weight:bold; margin-bottom:6px;">Ready!</div>
-          <button type="button" class="btn-secondary" onclick="petAction('feed')">Feed</button>
-          <button type="button" class="btn-secondary" onclick="petAction('train')">Debug</button>
-          <button type="button" class="btn-secondary" onclick="toggleKoboBox('battle-box')">Battle</button>
-          <button type="button" class="btn-secondary" onclick="resetPet()">New Egg</button>
-          <form method="POST" action="/chat-lite" style="display:inline;">
-            <input type="hidden" name="action" value="send">
-            <input type="hidden" name="room" value="${escapeHtml(room)}">
-            <input type="hidden" name="pass" value="${escapeHtml(roomPass)}">
-            <input type="hidden" name="message" id="pet-share-msg" value="">
-            <button type="submit" class="btn-logout" style="margin-top:4px;">Post Pet to Chat</button>
-          </form>
-          <div id="battle-box" style="display:none; border-top:1px dashed #000; margin-top:8px; padding-top:6px;">
-            <strong>ROGUE BUG! Pick move:</strong><br>
-            <button type="button" class="btn-secondary" onclick="fightMove('OVERCLOCK')">OVERCLOCK</button>
-            <button type="button" class="btn-secondary" onclick="fightMove('FIREWALL')">FIREWALL</button>
-            <button type="button" class="btn-secondary" onclick="fightMove('GLITCH')">GLITCH</button>
-          </div>
-        </div>
-      </div>
-
+    ${await renderMafiaBox(userEmail, token, SUPABASE_URL, SUPABASE_KEY, request.headers.get("User-Agent") || "", url)}
+    
+      
       <!-- GAME 2: GRID-SWEEPER -->
       <div style="margin-bottom:8px;">
         <button type="button" class="btn-submit" style="padding:8px 0; font-size:13px;" onclick="toggleKoboBox('cab-mine')">Play / Hide GRID-SWEEPER (6x6)</button>
@@ -431,74 +403,6 @@ function toggleKoboBox(id) {
   el.style.display = (el.style.display === "none" || !el.style.display) ? "block" : "none";
   if (id === "cab-mine" && el.style.display === "block" && !window.mineReady) initMines();
   if (id === "cab-code" && el.style.display === "block" && !window.codeReady) initCode();
-}
-
-var BS = String.fromCharCode(92);
-var PET_ART = {
-  "Byte-Fox": [
-    ["  /" + BS + "_/" + BS + "  ", " ( o.o ) ", "  > ^ <  "].join("<br>"),
-    ["  /" + BS + "_/" + BS + "  ", " (=^.^=) ", " /|   |" + BS + " "].join("<br>"),
-    [" /" + BS + "___/" + BS + " ", "( [O.O] )", "/||===||" + BS].join("<br>")
-  ],
-  "Glitch-Cat": [
-    ["  |" + BS + "_/|  ", " ( x_o ) ", "  (___)~ "].join("<br>"),
-    ["  |" + BS + "_/|  ", " (#@_@#) ", " /|~~~|" + BS + "~"].join("<br>"),
-    [" /" + BS + "___/" + BS + " ", "([X]_[O])", "<||###||>~"].join("<br>")
-  ],
-  "Shadow-Wisp": [
-    ["   .-.   ", "  (o o)  ", "   '-'   "].join("<br>"),
-    ["  .-~-.  ", " ( o_o ) ", "  '~~~'  "].join("<br>"),
-    [" .--^--. ", "( [o_o] )", " '~vvv~' "].join("<br>")
-  ],
-  "Gold-Dragon": [
-    ["  <^v^>  ", "  (o.o)  ", "  /___" + BS + "  "].join("<br>"),
-    [" /" + BS + "^v^/" + BS + " ", " ( >.< ) ", " /|===|" + BS + " "].join("<br>"),
-    ["/" + BS + "^V^/" + BS, "( [>.<] )", "<||\$\$\$||>"].join("<br>")
-  ]
-};
-
-
-function loadPet() {
-  try { var raw = localStorage.getItem("kobo_cyber_pet"); if (raw) pet = JSON.parse(raw); } catch (e) {}
-  renderPet();
-}
-function savePet() {
-  try { localStorage.setItem("kobo_cyber_pet", JSON.stringify(pet)); } catch (e) {}
-}
-function hatchPet(species) { pet = { sp: species, lvl: 1, xp: 0, hp: 100, wins: 0 }; savePet(); renderPet(); }
-function resetPet() { pet = null; try { localStorage.removeItem("kobo_cyber_pet"); } catch (e) {} renderPet(); }
-
-function renderPet() {
-  var sel = document.getElementById("pet-select"), lab = document.getElementById("pet-lab");
-  if (!sel || !lab) return;
-  if (!pet) { sel.style.display = "block"; lab.style.display = "none"; return; }
-  sel.style.display = "none"; lab.style.display = "block";
-  var stage = pet.lvl >= 5 ? 2 : (pet.lvl >= 3 ? 1 : 0);
-  var rank = stage === 2 ? "BOSS" : (stage === 1 ? "CHAMPION" : "ROOKIE");
-  document.getElementById("pet-header").innerHTML = pet.sp + " [" + rank + " Lv." + pet.lvl + "]";
-  document.getElementById("pet-art").innerHTML = PET_ART[pet.sp][stage];
-  document.getElementById("pet-stats").innerHTML = "HP: " + pet.hp + "/100 | XP: " + pet.xp + "/30 | Wins: " + pet.wins;
-  var share = document.getElementById("pet-share-msg");
-  if (share) share.value = "[CYBER-HATCH] " + pet.sp + " (Lv." + pet.lvl + " " + rank + " | " + pet.wins + " Bug Wins)";
-}
-
-function petAction(act) {
-  if (!pet) return;
-  if (act === "feed") { pet.hp = Math.min(100, pet.hp + 20); pet.xp += 5; document.getElementById("pet-log").innerHTML = "Fed Data Packet! +20 HP, +5 XP"; }
-  else { pet.xp += 10; document.getElementById("pet-log").innerHTML = "Debugged Memory! +10 XP"; }
-  if (pet.xp >= 30) { pet.lvl += 1; pet.xp -= 30; pet.hp = 100; document.getElementById("pet-log").innerHTML = "LEVEL UP! Now Lv." + pet.lvl + "!"; }
-  savePet(); renderPet();
-}
-
-function fightMove(move) {
-  if (!pet) return;
-  var moves = ["OVERCLOCK", "FIREWALL", "GLITCH"], cpu = moves[Math.floor(Math.random() * 3)], log = document.getElementById("pet-log");
-  if (move === cpu) { log.innerHTML = "Tie! Bug used " + cpu + "."; }
-  else if ((move === "OVERCLOCK" && cpu === "GLITCH") || (move === "FIREWALL" && cpu === "OVERCLOCK") || (move === "GLITCH" && cpu === "FIREWALL")) {
-    pet.wins += 1; pet.xp += 15; log.innerHTML = "WIN! " + move + " beats " + cpu + "! +15 XP";
-    if (pet.xp >= 30) { pet.lvl += 1; pet.xp -= 30; pet.hp = 100; }
-  } else { pet.hp = Math.max(10, pet.hp - 15); log.innerHTML = "HIT! Bug's " + cpu + " beat " + move + " (-15 HP)."; }
-  savePet(); renderPet();
 }
 
 var mines = [], revealed = [], flagged = [], flagMode = false, mineOver = false;
