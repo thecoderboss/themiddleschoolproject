@@ -472,6 +472,54 @@ body, input, button, select {
     font-family: 'Press Start 2P', monospace;
     font-size: 8px;
 }
+/* ================= LAYERED NEXT-GEN UPGRADES (PRESERVES ALL ORIGINAL ANIMATIONS) ================= */
+
+/* 1. Size-Match All 4 Admin Fonts to Owner */
+.glow-owner { font-size: 15px !important; }
+.glow-admin-blue { font-size: 15px !important; }
+.glow-admin-pink { font-size: 15px !important; }
+.glow-admin-invisible { font-size: 17px !important; }
+
+/* 2. Owner Bubble: Holographic Gold-to-Cyan Foil Sweep + Royal Aura */
+.msg-owner {
+    background: linear-gradient(120deg, #a890d3 0%, #B19CD9 35%, #cbb8ee 50%, #B19CD9 65%, #9f84cf 100%) !important;
+    background-size: 220% 220% !important;
+    animation: ownerRoyalAura 3s infinite ease-in-out, ownerFoilSweep 4.5s infinite linear !important;
+}
+@keyframes ownerFoilSweep {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 220% 50%; }
+}
+
+/* 3. idk Bubble: Sweeping Cyber Radar Scanline + Hyper Laser Text */
+.msg-admin-blue {
+    background: linear-gradient(90deg, rgba(0, 153, 255, 0.22) 0%, rgba(0, 229, 255, 0.38) 50%, rgba(0, 153, 255, 0.08) 100%) !important;
+    background-size: 200% 100% !important;
+    animation: idkRadarSweep 2.8s infinite linear !important;
+}
+@keyframes idkRadarSweep {
+    0% { background-position: 200% 0%; }
+    100% { background-position: -200% 0%; }
+}
+
+/* 4. celiaseesall Bubble: CRT Glitch Scanlines + Chromatic Aura */
+.msg-admin-pink {
+    background:
+        repeating-linear-gradient(0deg, rgba(255, 20, 147, 0.08) 0px, rgba(255, 20, 147, 0.08) 2px, transparent 2px, transparent 4px),
+        linear-gradient(90deg, rgba(255, 20, 147, 0.2), rgba(0, 229, 255, 0.1)) !important;
+    animation: pinkAuraPulse 2.2s infinite ease-in-out !important;
+}
+
+/* 5. shadow Bubble: Phantom Drift + Deep Violet Uncloak */
+.msg-admin-shadow {
+    background: linear-gradient(90deg, rgba(45, 25, 80, 0.35), rgba(20, 15, 35, 0.2)) !important;
+    border-left: 4px dashed #8b6fd1 !important;
+}
+.msg-admin-shadow:hover {
+    background: linear-gradient(90deg, #241442, #150c29) !important;
+    border-left: 4px solid #e0aaff !important;
+}
+
     </style>
     </head>
 <body>
