@@ -19,7 +19,7 @@ export async function onRequest(context) {
   const torontoNow = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Toronto" }));
   const day = torontoNow.getDay();
   const mins = torontoNow.getHours() * 60 + torontoNow.getMinutes();
-  if (day !== 0 && day !== 6 && mins >= 565 && mins < 920) {
+  if (day !== 0 && day !== 6 && mins >= 570 && mins < 920) {
     return htmlResponse("<html><body><h1 style='text-align:center;margin-top:80px;'>Chat is locked until 3:20 PM!</h1></body></html>");
   }
 
@@ -369,8 +369,9 @@ export async function onRequest(context) {
         </div>
         <div id="code-history" style="margin-top:6px; font-size:12px; text-align:left;"></div>
       </div>
+      
       <div style="margin-bottom:8px;">
-        <button type="button" class="btn-submit" style="padding:8px 0; font-size:13px;" href="https://koboweb-v02.thecoderboss.workers.dev" More Games on Koboweb - v02</button>
+        <button type="button" class="btn-submit" style="padding:8px 0; font-size:13px;" onclick="window.location.href='https://workers.dev'">More Games on Koboweb - v02</button>
       </div>
 
     </div>
