@@ -369,6 +369,9 @@ export async function onRequest(context) {
         </div>
         <div id="code-history" style="margin-top:6px; font-size:12px; text-align:left;"></div>
       </div>
+      <div style="margin-bottom:8px;">
+        <button type="button" class="btn-submit" style="padding:8px 0; font-size:13px;" href="https://koboweb-v02.thecoderboss.workers.dev" More Games on Koboweb - v02</button>
+      </div>
 
     </div>
 
