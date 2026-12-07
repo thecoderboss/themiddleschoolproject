@@ -19,7 +19,7 @@ export async function onRequest(context) {
   const torontoNow = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Toronto" }));
   const day = torontoNow.getDay();
   const mins = torontoNow.getHours() * 60 + torontoNow.getMinutes();
-  if (day !== 0 && day !== 6 && mins >= 570 && mins < 920) {
+  if (day !== 0 && day !== 6 && mins >= 545 && mins < 920) {
     return htmlResponse("<html><body><h1 style='text-align:center;margin-top:80px;'>Chat is locked until 3:20 PM!</h1></body></html>");
   }
 
